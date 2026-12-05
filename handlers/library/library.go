@@ -20,6 +20,7 @@ import (
 	"net/url"
 
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -289,12 +290,23 @@ func Store(r *web.Request) *web.Response {
 	return web.Redirect("/").With("status", message)
 }
 func Owned(r *web.Request) (models.Item, error) {
-	return model.Query[models.Item]().WhereEq("user_id", models.CurrentUser(r).ID).Find(r, r.PathValue("item"))
+	query := model.Query[models.Item]().WhereEq("user_id", models.CurrentUser(r).ID)
+	key := r.PathValue("item")
+	item, err := query.WhereEq("public_id", key).First(r)
+	if db.IsNotFound(err) {
+		if id, parseErr := strconv.ParseInt(key, 10, 64); parseErr == nil && id > 0 {
+			return query.Find(r, id)
+		}
+	}
+	return item, err
 }
 func Show(r *web.Request) *web.Response {
 	item, err := Owned(r)
 	if err != nil {
 		return web.Fail(err)
+	}
+	if r.PathValue("item") != item.PublicID {
+		return web.Redirect(item.Href())
 	}
 	return inertia.Render("Item", inertia.Props{
 		"title":  item.Title,

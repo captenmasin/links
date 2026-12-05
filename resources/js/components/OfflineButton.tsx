@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { announce, deviceReady, deviceStore, removeDownload, saveDownload, storeMedia } from '../device';
-export default function OfflineButton({ id, owner }: { id: number; owner: number }) {
+export default function OfflineButton({ id, href, owner }: { id: number; href: string; owner: number }) {
     const [saved, setSaved] = useState(false);
     const [busy, setBusy] = useState(false);
     useEffect(() => {
@@ -9,12 +9,13 @@ export default function OfflineButton({ id, owner }: { id: number; owner: number
             .then(() => deviceStore('items', 'get', String(id)))
             .then((item) => {
                 if (active) setSaved(Boolean(item));
+                if (active && item && item.href !== href) return saveDownload({ ...item, href }, owner);
             })
             .catch(() => {});
         return () => {
             active = false;
         };
-    }, [id]);
+    }, [id, href, owner]);
     return (
         <button
             type="button"
@@ -32,7 +33,7 @@ export default function OfflineButton({ id, owner }: { id: number; owner: number
                             announce('Offline copy removed.');
                             return;
                         }
-                        const response = await fetch(`/items/${id}/offline`, {
+                        const response = await fetch(`${href}/offline`, {
                             headers: { Accept: 'application/json' },
                             cache: 'no-store',
                         });

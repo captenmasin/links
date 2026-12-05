@@ -30,7 +30,7 @@ export default function Reader({ item, article }: { item: Item; article: string 
                     <Icon name="back" />
                     Details
                 </Link>
-                {user && <OfflineButton id={item.id} owner={user.id} />}
+                {user && <OfflineButton id={item.id} href={item.href} owner={user.id} />}
             </div>
             <article ref={reader} className="reader" data-reader={item.id}>
                 <h1>{item.title}</h1>

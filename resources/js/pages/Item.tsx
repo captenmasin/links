@@ -66,7 +66,7 @@ export default function Item({
                         Read article
                     </Link>
                 )}
-                {user && <OfflineButton id={item.id} owner={user.id} key={item.id} />}
+                {user && <OfflineButton id={item.id} href={item.href} owner={user.id} key={item.id} />}
                 <Form
                     method="post"
                     action={`${item.href}/preview`}

@@ -1,8 +1,10 @@
 package models
 
 import (
+	"context"
 	"fmt"
 	"go.laravel.com/db"
+	"go.laravel.com/str"
 	"net/url"
 	"path/filepath"
 	"strings"
@@ -27,6 +29,7 @@ type Item struct {
 	PreviewPath  *string           `json:"-"`
 	PreviewMime  *string           `json:"-"`
 	ID           int64             `json:"id"`
+	PublicID     string            `json:"public_id"`
 	UserID       int64             `json:"user_id"`
 	Title        string            `json:"title"`
 	URL          *string           `json:"url"`
@@ -41,6 +44,13 @@ type Item struct {
 	CreatedAt    time.Time         `json:"created_at"`
 	UpdatedAt    time.Time         `json:"updated_at"`
 }
+
+func (i *Item) Creating(ctx context.Context) error {
+	i.PublicID = str.Random(12)
+	return nil
+}
+
+func (Item) RouteKeyName() string { return "public_id" }
 
 func (i Item) Domain() string {
 	if i.URL != nil {
@@ -81,7 +91,7 @@ func (i Item) Extension() string {
 	}
 	return strings.ToUpper(strings.TrimPrefix(filepath.Ext(*i.OriginalName), "."))
 }
-func (i Item) Href() string    { return fmt.Sprintf("/items/%d", i.ID) }
+func (i Item) Href() string    { return "/items/" + i.PublicID }
 func (i Item) FileURL() string { return i.Href() + "/file" }
 
 func (i Item) PreviewURL() string { return i.Href() + "/preview" }

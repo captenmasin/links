@@ -13,4 +13,5 @@ var All = []db.Migration{
 	{Name: "2026_12_05_000005_add_item_labels", Run: addItemLabels},
 	{Name: "2026_12_05_000006_add_user_avatar", Run: addUserAvatar, NoTransaction: true},
 	{Name: "2026_12_05_000007_add_ai_organisation", Run: addAIOrganisation, NoTransaction: true},
+	{Name: "2026_12_05_000008_add_item_public_ids", Run: addItemPublicIDs, NoTransaction: true},
 }

@@ -7,6 +7,7 @@ import VideoPlayer from '../components/VideoPlayer';
 import { groupBySavedDate } from '../date-groups';
 type Download = {
     id: string;
+    href?: string;
     owner: string;
     title: string;
     source: string;
@@ -44,8 +45,8 @@ export default function Offline() {
     const [previews, setPreviews] = useState<Record<string, string>>({});
     const [file, setFile] = useState('');
     const reader = useRef<HTMLElement>(null);
-    const id = page.url.match(/^\/items\/(\d+)(?:\/read|\/file)?(?:\?|$)/)?.[1];
-    const selected = items.find((item) => item.id === id);
+    const key = page.url.match(/^\/items\/([a-zA-Z0-9]+)(?:\/read|\/file)?(?:\?|$)/)?.[1];
+    const selected = items.find((item) => item.id === key || item.href === `/items/${key}`);
     const navigate = (url: string) =>
         router.push({ component: 'Offline', url, props: page.props, preserveScroll: false });
     useEffect(() => {
@@ -255,7 +256,7 @@ export default function Offline() {
                                                 <li className="saved-row" key={item.id}>
                                                     <a
                                                         className="saved-link"
-                                                        href={`/items/${item.id}${item.article ? '/read' : ''}`}
+                                                        href={`${item.href || `/items/${item.id}`}${item.article ? '/read' : ''}`}
                                                         onClick={(event) => {
                                                             if (
                                                                 event.button !== 0 ||
