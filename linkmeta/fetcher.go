@@ -114,7 +114,7 @@ func (f *Fetcher) get(ctx context.Context, link, accept string) (*http.Response,
 	if err != nil {
 		return nil, err
 	}
-	request.Header.Set("User-Agent", "Later/1.0 (link preview)")
+	request.Header.Set("User-Agent", "Stash/1.0 (link preview)")
 	request.Header.Set("Accept", accept)
 	response, err := f.Client.Do(request)
 	if err != nil {

@@ -17,7 +17,7 @@ func Render(ctx context.Context, reader io.Reader, mime string) ([]byte, error) 
 	}
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
-	directory, err := os.MkdirTemp("", "later-preview-")
+	directory, err := os.MkdirTemp("", "stash-preview-")
 	if err != nil {
 		return nil, err
 	}

@@ -20,12 +20,14 @@ func (f *Filters) Rules() validation.Rules {
 }
 
 type Update struct {
-	ID          int64   `json:"id"`
-	Title       string  `json:"title"`
-	Description *string `json:"description"`
-	Source      string  `json:"source"`
-	PreviewURL  string  `json:"preview_url"`
-	Processing  bool    `json:"processing"`
+	ID           int64   `json:"id"`
+	Title        string  `json:"title"`
+	Description  *string `json:"description"`
+	Source       string  `json:"source"`
+	PreviewURL   string  `json:"preview_url"`
+	Processing   bool    `json:"processing"`
+	PreviewError *string `json:"preview_error"`
+	HasArticle   bool    `json:"has_article"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -51,7 +53,7 @@ func Index(r *web.Request) *web.Response {
 		if item.PreviewPath != nil {
 			preview = item.PreviewURL()
 		}
-		updates = append(updates, Update{item.ID, item.Title, item.Description, item.Source(), preview, item.Processing})
+		updates = append(updates, Update{ID: item.ID, Title: item.Title, Description: item.Description, Source: item.Source(), PreviewURL: preview, Processing: item.Processing, PreviewError: item.PreviewError, HasArticle: item.ArticleText != nil && *item.ArticleText != ""})
 	}
 	return web.JSON(map[string]any{"items": updates}).WithHeader("Cache-Control", "private, no-store")
 }

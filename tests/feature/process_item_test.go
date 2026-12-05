@@ -51,8 +51,8 @@ func TestItemSavesImmediatelyAndQueuesMetadata(t *testing.T) {
 	fakeMetadata(c.Context(), `<title>Actual &amp; readable title</title><meta property="og:description" content="Useful description"><meta property="og:site_name" content="Example magazine"><body><article><p>`+strings.Repeat("Saffron submarines are searchable only in this article body. ", 20)+`</p></article>`)
 	c.Attempt(jobs.ProcessItem{ItemID: item.ID}).AssertSucceeded()
 	c.AssertDatabaseHas("items", db.Values{"id": item.ID, "title": "Actual & readable title", "description": "Useful description", "site_name": "Example magazine", "processing": false})
-	c.Get("/?q=Saffron").AssertSee("Actual &amp; readable title")
-	c.Get(item.Href()).AssertSee("Read saved text").AssertSee("Saffron submarines")
+	c.Get("/?q=Saffron").AssertInertia("Library").AssertProp("library.items.0.title", "Actual & readable title")
+	c.Get(item.ReaderURL()).AssertSee("Saffron submarines")
 	c.GetJSON(fmt.Sprintf("/items/updates?ids=%d", item.ID)).AssertOK().AssertSee("Actual & readable title").AssertDontSee("article_text")
 }
 
@@ -225,6 +225,6 @@ func TestItemOpenGraphImageIsCachedAndMetadataEscaped(t *testing.T) {
 		t.Fatal("OG image was not cached")
 	}
 	c.Disk("local").AssertExists(*item.PreviewPath)
-	c.Get("/").AssertSee(item.PreviewURL()).AssertSee("&lt;script&gt;alert(1)&lt;/script&gt;").AssertDontSeeHTML("<script>alert(1)</script>").AssertDontSeeHTML(`src="https://example.com/og.png"`)
+	c.Get("/").AssertDontSeeHTML("<script>alert(1)</script>").AssertInertia("Library").AssertProp("library.items.0.preview_url", item.PreviewURL()).AssertProp("library.items.0.title", "<script>alert(1)</script>")
 	c.Get(item.PreviewURL()).AssertOK().AssertHeader("Content-Type", "image/jpeg")
 }

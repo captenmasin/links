@@ -1,6 +1,6 @@
-# Laravel for Go Application
+# Stash — Laravel for Go Application
 
-This is a Laravel Go application using server-rendered html/template views and static CSS/JavaScript. Preserve the black-and-white interface, Inter typography, and Phosphor icons. The official starter’s unused Inertia/React files are not loaded by Later.
+This is a Laravel Go application using Inertia React for all application pages. Preserve the black-and-white interface, Inter typography, and Phosphor icons. The library and item details use Inertia live props with an authenticated SSE transport in the same Go server.
 
 User preferences: never create branches beginning with `codex/`; run only tests covering changed code; omit decorative labels, slogans, and filler UI copy.
 
@@ -26,7 +26,7 @@ User preferences: never create branches beginning with `codex/`; run only tests 
 - Format Go: `gofmt -w .`
 - Typecheck frontend: `npm run types:check`
 - Lint/format frontend: `npm run check` / `npm run check:fix`
-- Build unused starter frontend assets (only if those pages are adopted): `npm run build` (or `npm run build:ssr` for SSR)
+- Build the Inertia list assets: `npm run build` (or `npm run build:ssr` for SSR)
 
 ## Conventions
 

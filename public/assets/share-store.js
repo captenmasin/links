@@ -1,3 +1,4 @@
+// Keep the existing database so pending shares survive the Stash rename.
 const database = () => new Promise((resolve, reject) => {
     const request = indexedDB.open('later-shares', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('shares', { keyPath: 'id' });

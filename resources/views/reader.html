@@ -1,0 +1,8 @@
+{{template "layout" .}}
+{{define "content"}}
+<div class="reader-toolbar"><a href="{{.Item.Href}}" class="back-link">{{icon "back"}}Details</a><button type="button" class="button secondary" data-offline-item="{{.Item.ID}}">Save offline</button></div>
+<article class="reader" data-reader="{{.Item.ID}}">
+<h1>{{.Item.Title}}</h1><p class="reader-source">{{.Item.Source}}{{with .Item.URL}} · <a href="{{.}}" target="_blank" rel="noopener noreferrer">Original{{icon "arrow"}}</a>{{end}}</p>
+<div class="reader-text">{{range paragraphs .Item.ArticleText}}<p>{{.}}</p>{{end}}</div>
+</article>
+{{end}}

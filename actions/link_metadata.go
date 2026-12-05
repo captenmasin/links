@@ -16,7 +16,7 @@ import (
 
 func ProcessItem(ctx context.Context, item models.Item) error {
 	disk := storage.From(ctx).Disk("local")
-	values := db.Values{"processing": false}
+	values := db.Values{"processing": false, "preview_error": nil}
 	title := ""
 	var thumbnail []byte
 	if item.URL != nil {

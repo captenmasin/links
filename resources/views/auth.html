@@ -1,12 +1,12 @@
 {{template "layout" .}}
 {{define "content"}}
-<div class="auth-shell"><a class="brand" href="/"><img src="/icon.svg?v=5" width="34" height="38" alt="">later</a><div class="auth-card"><div class="auth-bookmark">{{icon "library"}}</div><h1>{{if .Register}}Start your library{{else}}Welcome back{{end}}</h1><p class="dialog-description">{{if .Register}}Save links, images, videos, and files in one place.{{else}}Sign in to pick up where you left off.{{end}}</p>
+<div class="auth-shell"><a class="brand" href="/"><img src="/icon.svg?v=15" width="34" height="38" alt="">stash</a><div class="auth-card"><div class="auth-bookmark">{{icon "library"}}</div><h1>{{if .Register}}Start your library{{else}}Welcome back{{end}}</h1><p class="dialog-description">{{if .Register}}Save links, images, videos, and files in one place.{{else}}Sign in to pick up where you left off.{{end}}</p>
 <form method="post" action="{{if .Register}}/register{{else}}/login{{end}}">{{csrfField}}
 {{with errors}}<div class="form-errors" role="alert">{{range .}}{{range .Messages}}<p>{{.}}</p>{{end}}{{end}}</div>{{end}}
 {{if .Register}}<label for="name">Name</label><input id="name" name="name" autocomplete="name" required maxlength="100" value="{{old "name"}}" autofocus>{{end}}
 <label for="email">Email</label><input type="email" id="email" name="email" autocomplete="email" required maxlength="255" value="{{old "email"}}" {{if not .Register}}autofocus{{end}}>
 <label for="password">Password</label><input type="password" id="password" name="password" autocomplete="{{if .Register}}new-password{{else}}current-password{{end}}" required {{if .Register}}minlength="10"{{end}} maxlength="255">
 {{if .Register}}<p class="field-hint">Use at least 10 characters.</p><label for="password_confirmation">Confirm password</label><input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" required minlength="10" maxlength="255">{{else}}<label class="checkbox-label"><input type="checkbox" name="remember" value="1">Keep me signed in</label>{{end}}
-<button class="button primary full-width auth-submit">{{if .Register}}Create account{{else}}Sign in{{end}}{{icon "arrow"}}</button></form>
-<p class="auth-switch">{{if .Register}}Already have an account? <a href="/login">Sign in</a>{{else}}New to Later? <a href="/register">Create an account</a>{{end}}</p></div></div>
+{{if not .Register}}<p class="forgot-link"><a href="/forgot-password">Forgot password?</a></p>{{end}}<button class="button primary full-width auth-submit">{{if .Register}}Create account{{else}}Sign in{{end}}{{icon "arrow"}}</button></form>
+<p class="auth-switch">{{if .Register}}Already have an account? <a href="/login">Sign in</a>{{else}}New to Stash? <a href="/register">Create an account</a>{{end}}</p></div></div>
 {{end}}

@@ -1,12 +1,15 @@
 package library
 
 import (
+	"app/handlers/libraryevents"
 	"app/jobs"
 	"app/linkmeta"
 	"app/models"
 	"context"
 	"fmt"
+	"go.laravel.com/inertia"
 	"go.laravel.com/queue"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -30,8 +33,25 @@ func (f *Filters) Rules() validation.Rules {
 }
 
 type Card struct {
-	models.Item
-	OpenURL string
+	ID          int64     `json:"id"`
+	Title       string    `json:"title"`
+	Description *string   `json:"description"`
+	Type        string    `json:"type"`
+	OpenURL     string    `json:"open_url"`
+	External    bool      `json:"external"`
+	Href        string    `json:"href"`
+	PreviewURL  string    `json:"preview_url"`
+	Meta        string    `json:"meta"`
+	CreatedAt   time.Time `json:"created_at"`
+	Processing  bool      `json:"processing"`
+}
+
+type Listing struct {
+	Items    []Card `json:"items"`
+	Previous string `json:"previous"`
+	Next     string `json:"next"`
+	Page     int    `json:"page"`
+	Pages    int    `json:"pages"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -42,22 +62,33 @@ func Index(r *web.Request) *web.Response {
 	if f.Page == 0 {
 		f.Page = 1
 	}
-	cards := []Card{}
-	total := 0
-	query := model.Query[models.Item]().WhereEq("user_id", models.CurrentUser(r).ID)
+	userID := models.CurrentUser(r).ID
+	return inertia.Render("Library", inertia.Props{
+		"search": f.Q,
+		"title":  "Saved",
+		"library": inertia.Lazy(func(ctx context.Context) (Listing, error) {
+			return listing(ctx, userID, f)
+		}).Live(libraryevents.Changed{UserID: userID}),
+	}).WithHeader("Cache-Control", "no-store")
+}
+
+func listing(ctx context.Context, userID int64, f Filters) (Listing, error) {
+	result := Listing{Items: []Card{}, Page: f.Page}
+	query := model.Query[models.Item]().WhereEq("user_id", userID)
 	if f.Q != "" {
 		pattern := "%" + f.Q + "%"
 		query = query.WhereGroup(func(q *model.Builder[models.Item]) *model.Builder[models.Item] {
 			return q.Where("title", "like", pattern).OrWhere("notes", "like", pattern).OrWhere("url", "like", pattern).OrWhere("original_name", "like", pattern).OrWhere("description", "like", pattern).OrWhere("site_name", "like", pattern).OrWhere("article_text", "like", pattern)
 		})
 	}
-	total, err = query.Count(r)
+	total, err := query.Count(ctx)
 	if err != nil {
-		return web.Fail(err)
+		return result, err
 	}
-	items, err := query.OrderByDesc("created_at").OrderByDesc("id").Limit(24).Offset((f.Page - 1) * 24).Get(r)
+	result.Pages = max(1, (total+23)/24)
+	items, err := query.OrderByDesc("created_at").OrderByDesc("id").Limit(24).Offset((f.Page - 1) * 24).Get(ctx)
 	if err != nil {
-		return web.Fail(err)
+		return result, err
 	}
 	for _, item := range items {
 		href := item.Href()
@@ -66,18 +97,24 @@ func Index(r *web.Request) *web.Response {
 		} else if item.Path != nil {
 			href = item.FileURL()
 		}
-		cards = append(cards, Card{Item: item, OpenURL: href})
+		preview, meta := "", ""
+		if item.PreviewPath != nil {
+			preview = item.PreviewURL()
+		}
+		if item.Size != nil {
+			meta = item.ReadableSize()
+		} else if item.Title != item.Domain() {
+			meta = item.Source()
+		}
+		result.Items = append(result.Items, Card{ID: item.ID, Title: item.Title, Description: item.Description, Type: item.Type, OpenURL: href, External: item.URL != nil, Href: item.Href(), PreviewURL: preview, Meta: meta, CreatedAt: item.CreatedAt, Processing: item.Processing})
 	}
-
-	pages := max(1, (total+23)/24)
-	previous, next := "", ""
 	if f.Page > 1 {
-		previous = pageURL(f.Q, f.Page-1)
+		result.Previous = pageURL(f.Q, f.Page-1)
 	}
-	if f.Page < pages {
-		next = pageURL(f.Q, f.Page+1)
+	if f.Page < result.Pages {
+		result.Next = pageURL(f.Q, f.Page+1)
 	}
-	return web.View("library", map[string]any{"Title": "Saved", "Search": f.Q, "Items": cards, "Previous": previous, "Next": next, "Page": f.Page, "Pages": pages}).WithHeader("Cache-Control", "no-store")
+	return result, nil
 }
 
 func pageURL(search string, page int) string {
@@ -96,7 +133,7 @@ type NewItem struct {
 }
 
 func (f *NewItem) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Title, rule.Max(255)), rule.Field(&f.URL, rule.URLSchemes("http", "https"), rule.Max(8192)), rule.Field(&f.Notes, rule.Max(10000)), rule.Field(&f.Files, rule.Max(10), rule.Each(rule.File, rule.Max(153600), rule.Extensions("jpg", "jpeg", "png", "gif", "webp", "avif", "heic", "mp4", "mov", "webm", "m4v", "ogv", "mp3", "m4a", "wav", "ogg", "pdf", "txt", "md", "csv", "json", "zip", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "epub"))))
+	return validation.For(f, rule.Field(&f.Title, rule.Max(255)), rule.Field(&f.URL, rule.URLSchemes("http", "https"), rule.Max(8192)), rule.Field(&f.Notes, rule.Max(10000)), rule.Field(&f.Files, rule.Max(10), rule.Each(rule.File, rule.Max(models.MaxUploadSize/1024), rule.Extensions(models.UploadExtensions...))))
 }
 func Store(r *web.Request) *web.Response {
 	f, err := r.Validate[NewItem]()
@@ -222,7 +259,16 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.View("item", map[string]any{"Title": item.Title, "Item": item}).WithHeader("Cache-Control", "no-store")
+	return inertia.Render("Item", inertia.Props{
+		"title": item.Title,
+		"item": inertia.Lazy(func(ctx context.Context) (map[string]any, error) {
+			fresh, err := model.Query[models.Item]().WhereEq("user_id", item.UserID).Find(ctx, item.ID)
+			if err != nil {
+				return nil, err
+			}
+			return ItemProps(fresh), nil
+		}).Live(libraryevents.Changed{UserID: item.UserID}),
+	}).WithHeader("Cache-Control", "no-store")
 }
 
 type Changes struct {
@@ -282,4 +328,21 @@ func boolCount(value bool) int {
 		return 1
 	}
 	return 0
+}
+
+func ItemProps(item models.Item) map[string]any {
+	preview := ""
+	if item.PreviewPath != nil {
+		preview = item.PreviewURL()
+	}
+	return map[string]any{
+		"id": item.ID, "title": item.Title, "description": item.Description,
+		"notes": item.Notes, "type": item.Type, "url": item.URL,
+		"source": item.Source(), "created_at": item.CreatedAt,
+		"href": item.Href(), "file_url": item.FileURL(), "preview_url": preview,
+		"previewable": item.Previewable(), "has_file": item.Path != nil,
+		"has_article":   item.ArticleText != nil && *item.ArticleText != "",
+		"original_name": item.OriginalName, "readable_size": item.ReadableSize(),
+		"processing": item.Processing, "preview_error": item.PreviewError,
+	}
 }

@@ -1,9 +1,8 @@
-import '../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
-
+import { libraryLive } from './live';
+import Layout from './layouts/Layout';
 void createInertiaApp({
-    serverHead: true,
-    progress: {
-        color: '#F53003',
-    },
+    layout: () => Layout,
+    live: { transport: libraryLive(), throttle: 250 },
+    progress: { color: '#171717' },
 });

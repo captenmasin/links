@@ -1,0 +1,12 @@
+{{template "layout" .}}
+{{define "content"}}
+<a href="/" class="back-link">{{icon "back"}}Saved items</a>
+<div class="settings-content"><h1>Settings</h1>
+<section class="settings-section"><h2>Library</h2><a class="button secondary" href="/settings/export">{{icon "download"}}Export library</a><p class="field-hint">ZIP with links, notes, saved text and uploaded files.</p>
+<form method="post" action="/settings/imports" enctype="multipart/form-data" id="import-form" aria-labelledby="import-title">{{csrfField}}<label for="import-archive" id="import-title">Import a Stash export</label><input id="import-archive" type="file" name="archive" accept=".zip" required aria-describedby="import-hint"><p id="import-hint" class="field-hint">Up to 1.5 GB. Existing items are kept; duplicates are skipped.</p><button class="button secondary" id="import-submit">{{icon "upload"}}Import library</button><div class="transfer-progress" id="import-progress" hidden><label for="import-bar" id="import-label">Uploading export</label><progress id="import-bar" max="100" value="0"></progress><button type="button" class="text-link" id="import-cancel">Cancel</button></div><p id="import-error" class="form-errors" role="alert" hidden></p></form>
+{{with errors}}<div class="form-errors" role="alert">{{range .}}{{range .Messages}}<p>{{.}}</p>{{end}}{{end}}</div>{{end}}
+{{range .Imports}}<p class="import-result" data-import="{{.ID}}" data-import-status="{{.Status}}" role="status">{{if eq .Status "pending"}}Importing library…{{else if eq .Status "complete"}}{{.Imported}} imported{{if .Skipped}}, {{.Skipped}} duplicates skipped{{end}}.{{else}}{{.Error}}{{end}}</p>{{end}}</section>
+<section class="settings-section"><h2>Offline</h2><a class="button secondary" href="/offline.html">Downloaded items</a><button type="button" class="button secondary" id="clear-offline">Clear downloads</button><button type="button" class="button secondary" data-open="install-help">Install &amp; sharing</button><p id="offline-settings-status" class="field-hint" role="status"></p></section>
+<section class="settings-section"><h2>Account</h2><p class="account-email">{{with user}}{{.Email}}{{end}}</p><form method="post" action="/logout">{{csrfField}}<button class="button secondary">Sign out</button></form></section>
+</div>
+{{end}}

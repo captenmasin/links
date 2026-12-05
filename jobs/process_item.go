@@ -32,6 +32,6 @@ func (j ProcessItem) Handle(ctx context.Context) error {
 }
 
 func (j ProcessItem) Failed(ctx context.Context, cause error) error {
-	_, err := model.Query[models.Item]().WhereEq("id", j.ItemID).Update(ctx, db.Values{"processing": false})
+	_, err := model.Query[models.Item]().WhereEq("id", j.ItemID).Update(ctx, db.Values{"processing": false, "preview_error": "Preview unavailable. You can try again."})
 	return err
 }

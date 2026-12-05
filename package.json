@@ -6,7 +6,7 @@
         "dev:server": "go run github.com/air-verse/air@v1.67.4",
         "dev:queue": "go run github.com/air-verse/air@v1.67.4 -tmp_dir storage/framework/air-queue -build.args_bin queue:work",
         "dev:vite": "vp dev",
-        "build": "vp build",
+        "build": "vp build && node scripts/build-offline.mjs",
         "build:ssr": "vp build && vp build --ssr",
         "ssr": "node bootstrap/ssr/app.js",
         "types:check": "tsc --noEmit",
@@ -14,8 +14,8 @@
         "check:fix": "vp check --fix"
     },
     "dependencies": {
-        "@inertiajs/react": "^3.8.0",
-        "@inertiajs/vite": "^3.8.0",
+        "@inertiajs/react": "^3.11.0",
+        "@inertiajs/vite": "^3.11.0",
         "@tailwindcss/vite": "^4.3.3",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",

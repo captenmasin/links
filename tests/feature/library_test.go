@@ -17,7 +17,7 @@ import (
 func TestLibraryRequiresLogin(t *testing.T) {
 	client := tests.New(t)
 	for _, path := range []string{"/", "/?q=anything", "/items/42", "/items/42/file"} {
-		client.Get(path).AssertRedirect("/login").AssertSee("Welcome back").AssertDontSeeHTML(`class="saved-list"`)
+		client.Get(path).AssertRedirect("/login").AssertInertia("Auth").AssertDontSeeHTML(`class="saved-list"`)
 	}
 	client.GetJSON("/").AssertUnauthorized()
 	client.Post("/items", url.Values{"url": {"https://example.com"}}).AssertRedirect("/login")
@@ -28,8 +28,8 @@ func TestLibraryRegistrationAndLogin(t *testing.T) {
 	c := tests.New(t)
 	c.Post("/register", url.Values{"name": {"Mason"}, "email": {"test@example.com"}, "password": {"long-password"}, "password_confirmation": {"long-password"}}).AssertRedirect("/")
 	c.AssertDatabaseHas("users", db.Values{"email": "test@example.com"})
-	c.Get("/").AssertOK().AssertSee("No saved items yet.").AssertDontSee("A slower kind of internet")
-	c.Post("/logout", nil).AssertRedirect("/login").AssertSeeHTML(`data-signed-out="1"`)
+	c.Get("/").AssertOK().AssertInertia("Library").AssertProp("library.items", []any{})
+	c.Post("/logout", nil).AssertRedirect("/login").AssertInertia("Auth").AssertProp("signedOut", true)
 	c.Post("/login", url.Values{"email": {"test@example.com"}, "password": {"wrong"}}).AssertInvalid("email")
 	c.Get("/?share=12345678-1234-1234-1234-123456789abc").AssertRedirect("/login")
 	c.Post("/login", url.Values{"email": {"test@example.com"}, "password": {"long-password"}}).AssertRedirect("/?share=12345678-1234-1234-1234-123456789abc")
@@ -54,7 +54,7 @@ func TestLibraryOwnershipAndEscaping(t *testing.T) {
 	other := c.Create(factories.User)
 	item := c.Create(factories.Item.State(func(_ *factory.Faker, i *models.Item) { i.UserID = owner.ID; i.Title = "<script>alert(1)</script>" }))
 	c = c.ActingAs(&owner)
-	c.Get(item.Href()).AssertOK().AssertSee("&lt;script&gt;").AssertDontSeeHTML("<script>alert(1)</script>")
+	c.Get(item.Href()).AssertOK().AssertDontSeeHTML("<script>alert(1)</script>").AssertInertia("Item").AssertProp("item.title", "<script>alert(1)</script>")
 	c = c.ActingAs(&other)
 	c.Get(item.Href()).AssertStatus(404)
 	c.Get(item.FileURL()).AssertStatus(404)
@@ -72,7 +72,7 @@ func TestLibraryEditsSearchAndDeletion(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.From("/").Patch(item.Href(), url.Values{"title": {"Revised article"}, "notes": {"Find this phrase"}}).AssertRedirect("/")
-	c.Get("/?q=Find%20this%20phrase").AssertSee("Revised article")
+	c.Get("/?q=Find%20this%20phrase").AssertInertia("Library").AssertProp("library.items.0.title", "Revised article")
 	c.From("/").Patch(item.Href(), url.Values{"user_id": {"999"}, "path": {"/etc/passwd"}}).AssertRedirect("/")
 	c.AssertDatabaseHas("items", db.Values{"id": item.ID, "user_id": user.ID, "path": nil})
 	c.Delete(item.Href()).AssertRedirect("/")
@@ -89,7 +89,7 @@ func TestLibraryIsOneListIncludingPreviouslyArchivedItems(t *testing.T) {
 		item.Favorite = true
 	}))
 	c = c.ActingAs(&user)
-	c.Get("/").AssertOK().AssertSee("Previously archived").AssertDontSee("Favorites").AssertDontSee("Archive").AssertSeeHTML(`class="saved-list" role="list"`).AssertSeeHTML(`href="https://example.com/article"`)
+	c.Get("/").AssertOK().AssertInertia("Library").AssertProp("library.items.0.title", "Previously archived").AssertProp("library.items.0.open_url", "https://example.com/article").AssertPropMissing("library.items.0.favorite").AssertPropMissing("library.items.0.archived")
 	c.Get(archived.Href()).AssertOK().AssertDontSee("Add to favorites").AssertDontSee("Archive item")
 	c.Get("/?view=archive&type=image").AssertOK().AssertSee("Previously archived")
 }
@@ -104,9 +104,9 @@ func TestLibraryPagination(t *testing.T) {
 		}
 	}
 	c = c.ActingAs(&u)
-	c.Get("/").AssertOK().AssertSeeInOrder("Article 26", "Article 25", "Article 03").AssertDontSee("Article 02").AssertSee("Page 1 of 2")
-	c.Get("/?page=2").AssertSeeInOrder("Article 02", "Article 01")
-	c.Get("/?q=missing").AssertSee("No matching items.")
+	c.Get("/").AssertOK().AssertInertia("Library").AssertProp("library.items.0.title", "Article 26").AssertProp("library.items.23.title", "Article 03").AssertProp("library.pages", 2).AssertProp("library.next", "/?page=2")
+	c.Get("/?page=2").AssertInertia("Library").AssertProp("library.items.0.title", "Article 02").AssertProp("library.items.1.title", "Article 01")
+	c.Get("/?q=missing").AssertInertia("Library").AssertProp("library.items", []any{}).AssertProp("search", "missing")
 }
 
 func TestLibraryPrivateUploadsRangesAndDeletion(t *testing.T) {

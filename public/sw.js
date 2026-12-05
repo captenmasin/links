@@ -1,12 +1,17 @@
 import { shareStore } from './assets/share-store.js';
 
-const CACHE = 'later-shell-v8';
-const SHELL = ['/offline.html', '/assets/offline.js', '/assets/app.css?v=8', '/assets/share-store.js', '/icon.svg?v=8', '/fonts/InterVariable.woff2'];
+const CACHE = 'stash-shell-v1';
+const SHELL = ['/offline.html', '/assets/device-store.js?v=15', '/assets/app.css?v=15', '/assets/share-store.js', '/icon.svg?v=15', '/fonts/InterVariable.woff2'];
 self.addEventListener('install', (event) => {
-    event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+    event.waitUntil((async () => {
+        const manifest = await (await fetch('/build/manifest.json', { cache: 'no-store' })).json();
+        const assets = Object.values(manifest).map((asset) => '/build/' + asset.file).filter((path) => /\.(js|css)$/.test(path));
+        await (await caches.open(CACHE)).addAll([...SHELL, ...assets]);
+        await self.skipWaiting();
+    })());
 });
 self.addEventListener('activate', (event) => {
-    event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith('later-shell-') && key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+    event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => (key.startsWith('stash-shell-') || key.startsWith('later-shell-')) && key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
 });
 
 async function receiveShare(request) {
@@ -37,7 +42,7 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(fetch(event.request).catch(() => caches.match('/offline.html')));
         return;
     }
-    if (SHELL.includes(url.pathname + url.search) || SHELL.includes(url.pathname)) {
+    if (url.pathname.startsWith('/build/') || SHELL.includes(url.pathname + url.search) || SHELL.includes(url.pathname)) {
         event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
     }
 });

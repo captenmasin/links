@@ -9,6 +9,7 @@ import (
 )
 
 type Item struct {
+	PreviewError *string   `json:"preview_error"`
 	SiteName     *string   `json:"site_name"`
 	ArticleText  *string   `json:"-"`
 	URLKey       *string   `json:"-"`
@@ -84,3 +85,5 @@ func (i Item) Source() string {
 	}
 	return i.Domain()
 }
+
+func (i Item) ReaderURL() string { return i.Href() + "/read" }

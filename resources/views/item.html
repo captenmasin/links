@@ -7,6 +7,11 @@
     {{if $item.URL}}<a class="button primary" href="{{$item.URL}}" target="_blank" rel="noopener noreferrer">Open {{if eq $item.Type "video"}}video{{else}}link{{end}}{{icon "arrow"}}</a>
     {{else}}<a class="button primary" href="{{$item.FileURL}}?download=1">Download{{icon "download"}}</a>{{end}}
 </div>
+{{if .Enhancements}}<div class="item-tools">
+{{if .Item.ArticleText}}<a class="button secondary" data-reader-link href="{{.Item.Href}}/read">Read article</a>{{end}}
+<button type="button" class="button secondary" data-offline-item="{{.Item.ID}}">Save offline</button>
+<form method="post" action="{{.Item.Href}}/preview" data-preview-state="{{.Item.ID}}" data-processing="{{if .Item.Processing}}1{{else}}0{{end}}">{{csrfField}}<button class="button secondary" {{if .Item.Processing}}disabled{{end}}>{{if .Item.Processing}}Refreshing preview…{{else if .Item.PreviewError}}Retry preview{{else}}Refresh preview{{end}}</button></form>
+</div>{{with .Item.PreviewError}}<p id="preview-failure" class="form-errors" role="status">{{.}}</p>{{end}}{{end}}
 <div class="item-content">
     {{with $item.Description}}<p class="item-description">{{.}}</p>{{end}}
     {{if and (eq $item.Type "image") $item.Previewable}}<div class="item-media"><img src="{{$item.FileURL}}" alt="{{$item.Title}}"></div>
@@ -14,7 +19,6 @@
     {{else if $item.PreviewPath}}<div class="item-media"><img data-link-preview src="{{$item.PreviewURL}}" alt="" width="640" loading="lazy"></div>{{if $item.URL}}<a class="item-url" href="{{$item.URL}}" target="_blank" rel="noopener noreferrer">{{$item.URL}}</a>{{end}}
     {{else if $item.URL}}<a class="item-url" href="{{$item.URL}}" target="_blank" rel="noopener noreferrer">{{$item.URL}}</a>
     {{else}}<p class="file-description">{{$item.OriginalName}} · {{$item.ReadableSize}}</p>{{end}}
-    {{with $item.ArticleText}}<details class="article-text"><summary>Read saved text</summary><div>{{.}}</div></details>{{end}}
     <form method="post" action="{{$item.Href}}" class="edit-form">{{csrfField}}{{methodField "PATCH"}}
         {{with errors}}<div class="form-errors" role="alert">{{range .}}{{range .Messages}}<p>{{.}}</p>{{end}}{{end}}</div>{{end}}
         <label for="item-title">Title</label><input id="item-title" name="title" required maxlength="255" value="{{old "title" $item.Title}}">
@@ -24,5 +28,5 @@
 </div>
 {{end}}
 {{define "dialogs"}}
-<dialog id="delete-dialog" aria-labelledby="delete-title"><div class="dialog-heading"><h1 id="delete-title">Delete this item?</h1><form method="dialog"><button class="icon-button" aria-label="Close">{{icon "close"}}</button></form></div><p class="dialog-description">“{{.Item.Title}}” will be permanently deleted{{if .Item.Path}}, including the uploaded file{{end}}.</p><div class="dialog-actions"><form method="dialog"><button class="button secondary" autofocus>Keep item</button></form><form method="post" action="{{.Item.Href}}">{{csrfField}}{{methodField "DELETE"}}<button class="button destructive">Delete item</button></form></div></dialog>
+<dialog id="delete-dialog" aria-labelledby="delete-title"><div class="dialog-heading"><h1 id="delete-title">Delete this item?</h1><form method="dialog"><button class="icon-button" aria-label="Close">{{icon "close"}}</button></form></div><p class="dialog-description">“{{.Item.Title}}” will be permanently deleted{{if .Item.Path}}, including the uploaded file{{end}}.</p><div class="dialog-actions"><form method="dialog"><button class="button secondary" autofocus>Keep item</button></form><form method="post" action="{{.Item.Href}}" data-delete-item="{{.Item.ID}}">{{csrfField}}{{methodField "DELETE"}}<button class="button destructive">Delete item</button></form></div></dialog>
 {{end}}

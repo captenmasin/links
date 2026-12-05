@@ -2,6 +2,7 @@ package sessions
 
 import (
 	"go.laravel.com/auth"
+	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -20,7 +21,7 @@ func (f *Login) Rules() validation.Rules {
 
 func Create(r *web.Request) *web.Response {
 	RememberShare(r)
-	return web.View("auth", map[string]any{"AuthPage": true, "Title": "Sign in"}).WithHeader("Cache-Control", "no-store")
+	return inertia.Render("Auth", inertia.Props{"title": "Sign in", "register": false}).WithHeader("Cache-Control", "no-store")
 }
 func RememberShare(r *web.Request) {
 	share := r.URL.Query().Get("share")
@@ -42,5 +43,6 @@ func Destroy(r *web.Request) *web.Response {
 	if err := auth.Logout(r); err != nil {
 		return web.Fail(err)
 	}
-	return web.Redirect("/login").With("signed_out", true)
+	inertia.ClearHistory(r)
+	return web.Redirect("/login").With("signed_out", true).WithHeader("Clear-Site-Data", `"cache", "storage"`)
 }

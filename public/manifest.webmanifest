@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Later \u2014 Your personal library",
-  "short_name": "Later",
-  "description": "Save links, images, videos, and files to come back to later.",
+  "name": "Stash",
+  "short_name": "Stash",
+  "description": "Save links, images, videos, and files.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

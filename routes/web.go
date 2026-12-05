@@ -1,12 +1,25 @@
 package routes
 
 import (
+	"app/handlers/completeduploads"
+	"app/handlers/downloads"
+	"app/handlers/exports"
 	"app/handlers/files"
+	"app/handlers/forgotpasswords"
+	"app/handlers/imports"
 	"app/handlers/itemupdates"
 	"app/handlers/library"
+	"app/handlers/libraryevents"
+	"app/handlers/offlineitems"
+	"app/handlers/passwordresets"
+	"app/handlers/previewretries"
 	"app/handlers/previews"
+	"app/handlers/readers"
 	"app/handlers/registrations"
 	"app/handlers/sessions"
+	"app/handlers/settings"
+	"app/handlers/uploads"
+	"app/models"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/middleware"
@@ -20,7 +33,25 @@ func Web(route *routing.Router, cfg *config.Config) {
 	guests.Post("/login", sessions.Store).Middleware(middleware.ThrottlePerMinute(6))
 	guests.Get("/register", registrations.Create).Name("register")
 	guests.Post("/register", registrations.Store).Middleware(middleware.ThrottlePerMinute(6))
+	guests.Get("/forgot-password", forgotpasswords.Create)
+	guests.Post("/forgot-password", forgotpasswords.Store).Middleware(middleware.ThrottlePerMinute(5))
+	guests.Get("/reset-password/{token}", passwordresets.Create).Name("password.reset")
+	guests.Post("/reset-password", passwordresets.Store).Middleware(middleware.ThrottlePerMinute(5))
 	signed := route.Middleware(auth.Authenticate{})
+	signed.Get("/device-state", offlineitems.Index)
+	signed.Get("/downloads", downloads.Index)
+	signed.Get("/library/events", libraryevents.Index)
+	signed.Get("/settings", settings.Show)
+	signed.Get("/settings/export", exports.Show).Middleware(middleware.ThrottlePerMinute(5))
+	signed.Post("/settings/imports", imports.Store).Limits(web.Limits{Uploads: 1512 << 20, Files: 1}).Middleware(middleware.ThrottlePerMinute(3))
+	signed.Get("/settings/imports/{import}", imports.Show)
+	signed.Post("/uploads", uploads.Store).Middleware(middleware.ThrottlePerMinute(30))
+	signed.Get("/uploads/{upload}", uploads.Show)
+	signed.Patch("/uploads/{upload}", uploads.Update).Limits(web.Limits{Body: models.UploadChunkSize + 1024})
+	signed.Post("/uploads/{upload}/complete", completeduploads.Store)
+	signed.Get("/items/{item}/offline", offlineitems.Show)
+	signed.Get("/items/{item}/read", readers.Show)
+	signed.Post("/items/{item}/preview", previewretries.Store).Middleware(middleware.ThrottlePerMinute(6))
 	signed.Get("/", library.Index).Name("home")
 	signed.Post("/logout", sessions.Destroy).Name("logout")
 	signed.Post("/items", library.Store).Name("items.store").Limits(web.Limits{Uploads: 1510 * 1024 * 1024, Files: 10}).Middleware(middleware.ThrottlePerMinute(30))

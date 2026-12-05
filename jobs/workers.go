@@ -15,7 +15,7 @@ func Ticks() []laravel.Tick {
 		ticks[i] = laravel.Tick{Name: fmt.Sprintf("preview-worker-%d", i+1), Every: time.Second, Immediately: true,
 			When: func(host laravel.Host) bool { return host.IsServer() }, Run: processNext}
 	}
-	return ticks
+	return append(ticks, laravel.Tick{Name: "cleanup-uploads", Every: time.Hour, Immediately: true, When: func(host laravel.Host) bool { return host.IsServer() }, Run: CleanupUploads})
 }
 
 func processNext(ctx context.Context) error {
@@ -23,7 +23,7 @@ func processNext(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	job, err := worker.Reserve(ctx, []string{"previews"})
+	job, err := worker.Reserve(ctx, []string{"default", "previews"})
 	if err != nil || job == nil {
 		return err
 	}

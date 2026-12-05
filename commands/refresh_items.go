@@ -24,7 +24,7 @@ func (*RefreshItems) Run(ctx context.Context, c *console.Console) error {
 		if err != nil {
 			return err
 		}
-		values := db.Values{"processing": true}
+		values := db.Values{"processing": true, "preview_error": nil}
 		var key, column string
 		if item.URL != nil && item.URLKey == nil {
 			key, column = linkmeta.URLKey(*item.URL), "url_key"

@@ -5,6 +5,7 @@ import (
 	"app/models"
 	"go.laravel.com/auth"
 	"go.laravel.com/hash"
+	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -23,7 +24,7 @@ func (f *Registration) Rules() validation.Rules {
 }
 func Create(r *web.Request) *web.Response {
 	sessions.RememberShare(r)
-	return web.View("auth", map[string]any{"AuthPage": true, "Register": true, "Title": "Create account"}).WithHeader("Cache-Control", "no-store")
+	return inertia.Render("Auth", inertia.Props{"title": "Create account", "register": true}).WithHeader("Cache-Control", "no-store")
 }
 func Store(r *web.Request) *web.Response {
 	f, err := r.Validate[Registration]()
@@ -41,5 +42,5 @@ func Store(r *web.Request) *web.Response {
 	if err := auth.Login(r, &u, false); err != nil {
 		return web.Fail(err)
 	}
-	return auth.RedirectIntended("/").With("status", "Your library is ready. Save your first item.")
+	return auth.RedirectIntended("/")
 }

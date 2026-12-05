@@ -1,4 +1,7 @@
 import { shareStore } from './share-store.js';
+import './reading.js?v=15';
+import { deviceStore } from './device-store.js?v=15';
+import { requestJSON, sendWithProgress, uploadFile } from './uploads.js?v=15';
 
 const $ = (selector) => document.querySelector(selector);
 const toast = (message) => {
@@ -11,12 +14,11 @@ const toast = (message) => {
 };
 if ($('#toast') && !$('#toast').hidden) setTimeout(() => { $('#toast').hidden = true; }, 5500);
 
-for (const button of document.querySelectorAll('[data-open]')) {
-    button.addEventListener('click', () => {
-        const dialog = document.getElementById(button.dataset.open);
-        if (dialog && !dialog.open) dialog.showModal();
-    });
-}
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-open]');
+    const dialog = button && document.getElementById(button.dataset.open);
+    if (dialog && !dialog.open) dialog.showModal();
+});
 for (const button of document.querySelectorAll('[data-close]')) button.addEventListener('click', () => document.getElementById(button.dataset.close)?.close());
 for (const dialog of document.querySelectorAll('dialog[data-show]')) dialog.showModal();
 
@@ -59,7 +61,7 @@ async function restoreShare() {
         if (document.body.dataset.auth === '1') {
             const text = String(pendingShare.text || '');
             const explicitUrl = String(pendingShare.url || '').trim();
-            const extracted = text.match(/https?:\/\/[^\s<>]+/i)?.[0] || '';
+            const extracted = (text + '\n' + String(pendingShare.title || '')).match(/https?:\/\/[^\s<>]+/i)?.[0] || '';
             $('#save-url').value = /^https?:\/\//i.test(explicitUrl) ? explicitUrl : extracted;
             $('#save-name').value = String(pendingShare.title || '').slice(0, 255);
             $('#save-notes').value = text === $('#save-url').value ? '' : text.slice(0, 10000);
@@ -70,14 +72,20 @@ async function restoreShare() {
                 showFiles();
             }
         }
-        if (!$('#save-dialog').open) $('#save-dialog').showModal();
+        if (document.body.dataset.auth === '1' && ($('#save-url').value || filesInput.files.length)) {
+            if ($('#save-form').checkValidity()) $('#save-form').requestSubmit();
+            else if (!$('#save-dialog').open) $('#save-dialog').showModal();
+        } else if (!$('#save-dialog').open) $('#save-dialog').showModal();
     } catch {
         toast('Could not open the shared item. Try sharing it again.');
     }
 }
-await restoreShare();
+
 if (query.has('share-error')) toast('The share could not be received. Share up to 10 files, 150 MB each, or paste a link.');
 
+let uploadController;
+$('#save-cancel')?.addEventListener('click', () => uploadController?.abort());
+$('#save-dialog')?.addEventListener('close', () => uploadController?.abort());
 $('#save-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -85,34 +93,70 @@ $('#save-form')?.addEventListener('submit', async (event) => {
     const submit = $('#save-submit');
     if (submit.disabled) return;
     const files = Array.from(filesInput.files);
-    if (files.length > 10 || files.some((file) => file.size > 150 * 1048576)) {
-        error.textContent = 'Choose up to 10 files, no larger than 150 MB each.';
+    if (files.length > 10 || files.some((file) => file.size > 150 * 1048576 || file.size === 0)) {
+        error.textContent = 'Choose up to 10 files, between 1 byte and 150 MB each.';
         error.hidden = false;
         return;
     }
+    const data = new FormData(form);
+    if (!String(data.get('url') || '').trim() && !files.length) { error.textContent = 'Add a link or choose a file to save.'; error.hidden = false; return; }
+    uploadController = new AbortController();
+    const signal = uploadController.signal;
     submit.disabled = true;
     error.hidden = true;
+    const inputs = [...form.querySelectorAll('input:not([type=hidden]), textarea')];
+    inputs.forEach((input) => { input.disabled = true; });
+    const references = [];
+    const total = files.reduce((size, file) => size + file.size, 0);
+    let sent = 0;
+    if (files.length) { $('#save-progress').hidden = false; $('#save-cancel').hidden = false; if (!$('#save-dialog').open) $('#save-dialog').showModal(); }
+    else if (shareId) toast('Saving…');
     try {
-        const response = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
-        if (!response.ok) {
-            let message = 'Could not save this item. Please try again.';
-            if (response.status === 413) message = 'The upload exceeds the server’s file limit. Try a smaller file.';
-            if (response.status === 419) message = 'Your session expired. Reload the page and try again.';
-            if (response.status === 401) message = 'Sign in again to save your item.';
-            if (response.status === 429) message = 'Too many saves at once. Wait a minute and try again.';
-            try { const body = await response.json(); message = Object.values(body.errors || {}).flat().join(' ') || message; } catch { /* Use the status-specific message. */ }
-            throw new Error(message);
+        for (const file of files) {
+            $('#save-progress-label').textContent = `Preparing ${file.name}…`;
+            const metadata = { notes: String(data.get('notes') || '') || null };
+            if (!data.get('url') && files.length === 1 && data.get('title')) metadata.title = data.get('title');
+            const result = await uploadFile(file, metadata, signal, (loaded) => {
+                const percent = Math.min(100, Math.round((sent + loaded) / total * 100));
+                $('#save-progress-bar').value = percent;
+                $('#save-progress-label').textContent = `Uploading ${file.name} · ${percent}%`;
+            });
+            references.push(result.reference);
+            sent += file.size;
         }
+        if (data.get('url') || !files.length) {
+            data.delete('files[]'); data.delete('files');
+            await requestJSON(form.action, { method: 'POST', body: data, signal });
+        }
+        for (const reference of references) await deviceStore('uploads', 'delete', reference).catch(() => {});
         if (shareId) {
-            try { await shareStore('delete', shareId); sessionStorage.removeItem('later-pending-share'); } catch { /* The server has already saved the item. */ }
+            try { await shareStore('delete', shareId); sessionStorage.removeItem('later-pending-share'); } catch { /* The server has saved the item. */ }
         }
-        location.assign('/');
+        shareId = null;
+        pendingShare = undefined;
+        form.reset();
+        showFiles();
+        $('#save-progress').hidden = true;
+        if ($('#app')) {
+            $('#save-dialog').close();
+            window.dispatchEvent(new CustomEvent('library:saved'));
+            toast('Saved.');
+        } else location.assign('/');
     } catch (failure) {
-        error.textContent = failure instanceof TypeError ? 'You’re offline or the connection failed. Your selections are still here; reconnect and try again.' : failure.message;
+        error.textContent = failure.name === 'AbortError' ? 'Upload paused. Retry to continue.' : failure instanceof TypeError ? 'Connection lost. Retry to continue uploading.' : failure.message;
         error.hidden = false;
+        if (!$('#save-dialog').open) $('#save-dialog').showModal();
+        submit.textContent = files.length ? 'Retry upload' : 'Retry save';
         submit.disabled = false;
+    } finally {
+        uploadController = undefined;
+        submit.disabled = false;
+        inputs.forEach((input) => { input.disabled = false; });
+        if ($('#save-cancel')) $('#save-cancel').hidden = true;
     }
 });
+
+await restoreShare();
 
 let deferredInstall;
 const installButton = $('#install-app');
@@ -131,14 +175,14 @@ installButton?.addEventListener('click', async () => {
     try {
         if (supportsInstall) {
             await navigator.install();
-            installStatus.textContent = 'Later was installed or opened.';
+            installStatus.textContent = 'Stash was installed or opened.';
             installButton.hidden = true;
         } else if (deferredInstall) {
             const prompt = deferredInstall;
             deferredInstall = undefined;
             await prompt.prompt();
             const choice = await prompt.userChoice;
-            installStatus.textContent = choice.outcome === 'accepted' ? 'Later is installed.' : 'Installation canceled.';
+            installStatus.textContent = choice.outcome === 'accepted' ? 'Stash is installed.' : 'Installation canceled.';
             if (!deferredInstall) installButton.hidden = true;
         }
     } catch (failure) {
@@ -164,39 +208,89 @@ function watchPreview(image) {
 }
 for (const image of document.querySelectorAll('[data-link-preview]')) watchPreview(image);
 
-let updateTimer;
-async function updateItems() {
-    clearTimeout(updateTimer);
-    const rows = [...document.querySelectorAll('.saved-row[data-processing="1"]')];
-    if (!rows.length) return;
-    if (document.hidden) { updateTimer = setTimeout(updateItems, 5000); return; }
+let importController;
+$('#import-cancel')?.addEventListener('click', () => importController?.abort());
+$('#import-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = $('#import-submit');
+    const error = $('#import-error');
+    if (button.disabled) return;
+    const archive = $('#import-archive').files[0];
+    if (!archive) return;
+    if (archive.size > 1510 * 1048576) { error.textContent = 'Choose an export no larger than 1.5 GB.'; error.hidden = false; return; }
+    importController = new AbortController();
+    button.disabled = true; error.hidden = true; $('#import-progress').hidden = false; $('#import-cancel').hidden = false;
     try {
-        const ids = rows.map((row) => row.dataset.item).join(',');
-        const response = await fetch('/items/updates?ids=' + encodeURIComponent(ids), { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(10000) });
-        if (response.status === 401) { location.assign('/login'); return; }
-        if (response.ok) {
-            const { items } = await response.json();
-            for (const item of items) {
-                const row = rows.find((row) => row.dataset.item === String(item.id));
-                if (!row) continue;
-                row.dataset.processing = item.processing ? '1' : '0';
-                row.querySelector('.row-title').textContent = item.title;
-                row.querySelector('.row-details').setAttribute('aria-label', 'Details for ' + item.title);
-                if (row.querySelector('.saved-link').hasAttribute('target')) row.querySelector('.row-meta').textContent = item.source;
+        await sendWithProgress(form.action, new FormData(form), { signal: importController.signal, progress: (loaded, total) => {
+            const percent = Math.round(loaded / total * 100); $('#import-bar').value = percent; $('#import-label').textContent = `Uploading export · ${percent}%`;
+        } });
+        location.assign('/settings');
+    } catch (failure) { error.textContent = failure.name === 'AbortError' ? 'Import upload canceled. Retry when ready.' : failure.message; error.hidden = false; button.disabled = false; }
+    finally { importController = undefined; $('#import-cancel').hidden = true; }
+});
+const completedImport = $('[data-import-status="complete"]');
+if (completedImport) {
+    try {
+        const seen = await deviceStore('meta', 'get', 'last-import');
+        if (seen?.value !== completedImport.dataset.import) toast(completedImport.textContent.trim());
+        await deviceStore('meta', 'put', { id: 'last-import', value: completedImport.dataset.import });
+        completedImport.remove();
+    } catch { /* The import result remains visible without device storage. */ }
+}
+const importResult = $('[data-import-status="pending"]');
+if (importResult) {
+    const checkImport = async () => {
+        try {
+            const result = await requestJSON(`/settings/imports/${importResult.dataset.import}`);
+            if (result.status !== 'pending') { importResult.dataset.importStatus = result.status; if (result.status === 'complete') { toast(`${result.imported} imported${result.skipped ? `, ${result.skipped} duplicates skipped` : ''}.`); deviceStore('meta', 'put', { id: 'last-import', value: String(result.id) }).catch(() => {}); importResult.remove(); } else importResult.textContent = result.error; return; }
+        } catch { /* Retry while the import remains queued. */ }
+        setTimeout(checkImport, 2000);
+    };
+    setTimeout(checkImport, 1000);
+}
+const previewState = $('[data-preview-state][data-processing="1"]');
+if (previewState) {
+    let dirty = false;
+    $('.edit-form')?.addEventListener('input', () => { dirty = true; });
+    const checkPreview = async () => {
+        try {
+            const { items } = await requestJSON(`/items/updates?ids=${previewState.dataset.previewState}`);
+            if (items[0] && !items[0].processing) {
+                const item = items[0];
+                previewState.dataset.processing = '0';
+                previewState.querySelector('button').disabled = false;
+                previewState.querySelector('button').textContent = item.preview_error ? 'Retry preview' : 'Refresh preview';
+                if (!dirty) {
+                    $('.item-heading h1').textContent = item.title;
+                    if ($('#item-title')) $('#item-title').value = item.title;
+                }
+                let failure = $('#preview-failure');
+                if (item.preview_error) {
+                    if (!failure) { failure = document.createElement('p'); failure.id = 'preview-failure'; failure.className = 'form-errors'; failure.setAttribute('role', 'status'); $('.item-tools').after(failure); }
+                    failure.textContent = item.preview_error;
+                } else failure?.remove();
                 if (item.description) {
-                    let description = row.querySelector('.row-description');
-                    if (!description) { description = document.createElement('span'); description.className = 'row-description'; row.querySelector('.row-meta').before(description); }
+                    let description = $('.item-description');
+                    if (!description) { description = document.createElement('p'); description.className = 'item-description'; $('.item-content').prepend(description); }
                     description.textContent = item.description;
                 }
-                if (item.preview_url && !row.querySelector('[data-link-preview]')) {
-                    const image = document.createElement('img');
-                    image.dataset.linkPreview = ''; image.alt = ''; image.width = 144; image.height = 96; image.loading = 'lazy'; image.decoding = 'async';
-                    image.src = item.preview_url; watchPreview(image);
-                    row.querySelector('.row-preview').append(image);
+                if (item.has_article && !$('.item-tools [data-reader-link]')) {
+                    const link = document.createElement('a'); link.className = 'button secondary'; link.dataset.readerLink = ''; link.href = `/items/${item.id}/read`; link.textContent = 'Read article'; $('.item-tools').prepend(link);
                 }
+                if (item.preview_url) {
+                    const video = $('.item-media video');
+                    if (video) video.poster = item.preview_url;
+                    else if (!$('.item-media img:not([data-link-preview])')) {
+                        let image = $('.item-media [data-link-preview]');
+                        if (!image) { const media = document.createElement('div'); media.className = 'item-media'; image = document.createElement('img'); image.dataset.linkPreview = ''; image.alt = ''; image.width = 640; media.append(image); $('.item-content').prepend(media); }
+                        image.src = item.preview_url; watchPreview(image);
+                    }
+                }
+                return;
             }
-        }
-    } catch { /* Keep the saved entries usable while reconnecting. */ }
-    updateTimer = setTimeout(updateItems, 2000);
+        } catch { /* The saved item remains usable while reconnecting. */ }
+        setTimeout(checkPreview, 2000);
+    };
+    setTimeout(checkPreview, 1000);
 }
-if (document.querySelector('.saved-list')) updateTimer = setTimeout(updateItems, 1000);

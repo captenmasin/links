@@ -3,11 +3,24 @@ package resources
 import (
 	"context"
 	"html/template"
+	"regexp"
 	"strings"
 )
 
 func Funcs(context.Context) template.FuncMap {
-	return template.FuncMap{"icon": func(name string) template.HTML { return icons[name] }, "initial": func(name string) string {
+	return template.FuncMap{"paragraphs": func(text *string) []string {
+		if text == nil {
+			return nil
+		}
+		parts := regexp.MustCompile(`\n\s*\n`).Split(*text, -1)
+		out := []string{}
+		for _, part := range parts {
+			if clean := strings.Join(strings.Fields(part), " "); clean != "" {
+				out = append(out, clean)
+			}
+		}
+		return out
+	}, "icon": func(name string) template.HTML { return icons[name] }, "initial": func(name string) string {
 		for _, c := range name {
 			return strings.ToUpper(string(c))
 		}
