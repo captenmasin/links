@@ -40,10 +40,8 @@ func Options() laravel.Options {
 			Channels: routes.Channels,
 			Health:   "/up",
 		},
-		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			if cfg.App.Env == config.Local {
-				m.Proxies = []string{"127.0.0.1", "::1"}
-			}
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Proxies = []string{"127.0.0.1", "::1"}
 			m.Web.Append(auth.Session[models.User]{})
 			m.Web.Append(inertia.Middleware{EncryptHistory: true, Share: share, ErrorPage: "Error"})
 
