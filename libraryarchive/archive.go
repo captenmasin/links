@@ -29,6 +29,8 @@ type Header struct {
 	Version int    `json:"version"`
 }
 type Record struct {
+	Category     *string   `json:"category,omitempty"`
+	Tags         []string  `json:"tags,omitempty"`
 	Title        string    `json:"title"`
 	URL          *string   `json:"url,omitempty"`
 	Notes        *string   `json:"notes,omitempty"`
@@ -61,7 +63,7 @@ func Write(ctx context.Context, userID int64, out io.Writer) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		record := Record{Title: item.Title, URL: item.URL, Notes: item.Notes, Description: item.Description, SiteName: item.SiteName, ArticleText: item.ArticleText, TitleCustom: item.TitleCustom, Type: item.Type, CreatedAt: item.CreatedAt}
+		record := Record{Category: item.Category, Tags: models.CleanTags(item.Tags.V), Title: item.Title, URL: item.URL, Notes: item.Notes, Description: item.Description, SiteName: item.SiteName, ArticleText: item.ArticleText, TitleCustom: item.TitleCustom, Type: item.Type, CreatedAt: item.CreatedAt}
 		if item.Path != nil {
 			file, err := storage.From(ctx).Disk("local").ReadStream(ctx, *item.Path)
 			if err != nil {
@@ -184,6 +186,8 @@ func Read(file *storage.File) (Archive, error) {
 			}
 			referenced[record.File] = true
 		}
+		record.Category = models.CleanCategory(record.Category)
+		record.Tags = models.CleanTags(record.Tags)
 		records = append(records, record)
 	}
 	if err := scanner.Err(); err != nil {
@@ -195,6 +199,17 @@ func Read(file *storage.File) (Archive, error) {
 	return Archive{records, files}, nil
 }
 func validate(r Record) error {
+	if r.Category != nil && len([]rune(*r.Category)) > models.MaxCategoryLength {
+		return fmt.Errorf("archive category is too long")
+	}
+	if len(r.Tags) > models.MaxTags {
+		return fmt.Errorf("archive has too many tags")
+	}
+	for _, tag := range r.Tags {
+		if len([]rune(tag)) > models.MaxTagLength {
+			return fmt.Errorf("archive tag is too long")
+		}
+	}
 	if strings.TrimSpace(r.Title) == "" || len([]rune(r.Title)) > 255 {
 		return fmt.Errorf("archive contains an invalid title")
 	}

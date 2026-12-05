@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"app/handlers/avatars"
 	"app/handlers/completeduploads"
 	"app/handlers/downloads"
 	"app/handlers/exports"
@@ -42,6 +43,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 	signed.Get("/downloads", downloads.Index)
 	signed.Get("/library/events", libraryevents.Index)
 	signed.Get("/settings", settings.Show)
+	signed.Get("/settings/avatar", avatars.Show)
+	signed.Post("/settings/avatar", avatars.Store).Limits(web.Limits{Uploads: 3 << 20, Files: 1}).Middleware(middleware.ThrottlePerMinute(10))
+	signed.Delete("/settings/avatar", avatars.Destroy)
 	signed.Get("/settings/export", exports.Show).Middleware(middleware.ThrottlePerMinute(5))
 	signed.Post("/settings/imports", imports.Store).Limits(web.Limits{Uploads: 1512 << 20, Files: 1}).Middleware(middleware.ThrottlePerMinute(3))
 	signed.Get("/settings/imports/{import}", imports.Show)

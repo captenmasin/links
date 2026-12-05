@@ -112,6 +112,9 @@ func TestLibraryExportAndImport(t *testing.T) {
 	original := c.Create(factories.Item.State(func(_ *factory.Faker, item *models.Item) {
 		item.UserID = owner.ID
 		item.Title = "Preserved title"
+		item.Category = new("Reading")
+		item.CategoryKey = new("reading")
+		item.Tags = db.NewJSON([]string{"research"})
 		item.TitleCustom = true
 		item.URL = new("https://example.com/story")
 		item.URLKey = new("unused-legacy-key")
@@ -150,7 +153,8 @@ func TestLibraryExportAndImport(t *testing.T) {
 	queued.AssertPushed(func(j queuetest.Job[jobs.ImportLibrary]) bool { return j.Job.ImportID == transfer.ID })
 	c.Attempt(jobs.ImportLibrary{ImportID: transfer.ID}).AssertSucceeded()
 	c.AssertDatabaseHas("library_imports", db.Values{"id": transfer.ID, "status": "complete", "imported": 2})
-	c.AssertDatabaseHas("items", db.Values{"user_id": other.ID, "title": original.Title, "notes": "Source note", "title_custom": true, "article_text": "Saved article paragraphs."})
+	c.AssertDatabaseHas("items", db.Values{"user_id": other.ID, "title": original.Title, "notes": "Source note", "title_custom": true, "article_text": "Saved article paragraphs.", "category": "Reading", "category_key": "reading"})
+	c.Get("/?category=reading&tag=research").AssertInertia("Library").AssertProp("library.items.0.title", "Preserved title")
 	restored, err := model.Query[models.Item]().WhereEq("user_id", other.ID).WhereEq("original_name", "hello.txt").First(c.Context())
 	if err != nil {
 		t.Fatal(err)

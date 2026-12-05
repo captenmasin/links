@@ -1,4 +1,4 @@
-import { deviceStore, useOwner } from './device-store.js?v=15';
+import { deviceStore, useOwner } from './device-store.js?v=16';
 
 export function csrf() { return document.querySelector('meta[name="csrf-token"]')?.content || ''; }
 export function failureMessage(body, status) {

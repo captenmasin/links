@@ -1,6 +1,6 @@
 {{template "layout" .}}
 {{define "content"}}
-<div class="auth-shell"><a class="brand" href="/"><img src="/icon.svg?v=15" width="34" height="38" alt="">stash</a><div class="auth-card"><div class="auth-bookmark">{{icon "library"}}</div><h1>{{if .Register}}Start your library{{else}}Welcome back{{end}}</h1><p class="dialog-description">{{if .Register}}Save links, images, videos, and files in one place.{{else}}Sign in to pick up where you left off.{{end}}</p>
+<div class="auth-shell"><a class="brand" href="/"><img src="/logo.svg?v=20" width="111" height="32" alt="Stash"></a><div class="auth-card"><div class="auth-bookmark">{{icon "library"}}</div><h1>{{if .Register}}Start your library{{else}}Welcome back{{end}}</h1><p class="dialog-description">{{if .Register}}Save links, images, videos, and files in one place.{{else}}Sign in to pick up where you left off.{{end}}</p>
 <form method="post" action="{{if .Register}}/register{{else}}/login{{end}}">{{csrfField}}
 {{with errors}}<div class="form-errors" role="alert">{{range .}}{{range .Messages}}<p>{{.}}</p>{{end}}{{end}}</div>{{end}}
 {{if .Register}}<label for="name">Name</label><input id="name" name="name" autocomplete="name" required maxlength="100" value="{{old "name"}}" autofocus>{{end}}

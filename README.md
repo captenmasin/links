@@ -2,7 +2,7 @@
 
 A read-later PWA built on the official Laravel Go framework (`go.laravel.com v0.2.0`, Go 1.27). It uses Inertia 3 and React for all application pages, alongside Laravel Go's session authentication, validated input, models, migrations, private storage, queued processing, and feature-test helpers.
 
-The interface is black and white, with locally hosted Inter and Phosphor SVGs. Build the frontend with `npm run build`; this also generates the cached Inertia offline shell.
+The interface is black and white with a Journal layout, locally hosted Space Grotesk headings and DM Sans body text, and Phosphor SVGs. Build the frontend with `npm run build`; this also generates the cached Inertia offline shell.
 
 ## Run locally
 
@@ -23,7 +23,11 @@ The current `.env` uses SQLite at `storage/database.sqlite`. Set `APP_URL` to th
 
 ## Features
 
-Private accounts; links and uploads; automatic page titles, descriptions, site names and Open Graph images; resized image, PDF and video previews; video playback and byte-range seeking; file downloads; a single list ordered by newest first; search across titles, descriptions, notes, URLs, filenames and extracted article text; pagination; editable titles and notes; and confirmed deletion.
+Private accounts; links and uploads; automatic page titles, descriptions, site names and Open Graph images; resized image, PDF and video previews; video playback and byte-range seeking; file downloads; a single list grouped by saved date; search across titles, descriptions, notes, URLs, filenames, categories, tags and extracted article text; pagination; editable titles and notes; and confirmed deletion.
+
+Items have an optional category and up to 20 tags. Add them when saving or edit them in item details; filter the list by category and tag. Tags ignore case and duplicates. Labels stay with exports, imports and offline downloads. Automatic AI labelling is not enabled.
+
+Images open in a full-size viewer, uploaded videos use a shared styled player with play/pause, seeking, volume, and fullscreen controls in previews, item details, and offline downloads, and files show their format with a separate download action. Plain links open the original page. Unsupported media formats keep their original download available.
 
 The installable PWA accepts incoming shares in compatible installed browsers. Shared links and files are staged in IndexedDB for review and survive an offline connection or sign-in step. Safari on iPhone does not support incoming PWA share targets; use paste or upload instead.
 
@@ -47,7 +51,7 @@ Article details offer a reader with remembered reading position. “Save offline
 
 JavaScript uploads use 4 MiB chunks with progress, cancellation and retry. Pending uploads and completed-chunk offsets survive server restarts; reselecting the same file resumes within 24 hours. Content-based fingerprints are computed one chunk at a time. Incomplete upload chunks expire after 24 hours. Uploads use the resumable streaming transport inside the Inertia frontend.
 
-Settings contains ZIP export/import and offline-download controls. ZIP exports stream the user's links, notes, saved text and original uploaded files, plus a versioned `library.jsonl` manifest. Imports accept Stash exports (and older Later exports) up to 1.5 GiB, reject unsafe paths, oversized entries and invalid URLs, and process in the durable queue without replacing existing records. URL/content duplicates are skipped. Preview files regenerate after import. This import size cap also applies when restoring a large exported library; split oversized libraries before importing.
+Settings contains profile photo upload/removal, ZIP export/import, and offline-download controls. Profile photos accept JPEG, PNG, GIF, and WebP up to 2 MB, are resized on upload, and are served only to the signed-in account. ZIP exports stream the user's links, notes, saved text and original uploaded files, plus a versioned `library.jsonl` manifest. Imports accept Stash exports (and older Later exports) up to 1.5 GiB, reject unsafe paths, oversized entries and invalid URLs, and process in the durable queue without replacing existing records. URL/content duplicates are skipped. Preview files regenerate after import. This import size cap also applies when restoring a large exported library; split oversized libraries before importing.
 
 Item details offer preview refresh/retry, with failures shown there rather than adding list controls.
 
@@ -59,6 +63,7 @@ Password recovery uses Laravel Go's single-use, 60-minute reset tokens, queued m
 go test ./linkmeta ./previews ./tests/feature -run 'TestMetadata|TestFetch|TestPublic|TestURLAnd|TestImageThumbnail|TestPDFAndVideo|TestPreviewCancellation|TestItem|TestLibrary|TestSignedInUserCanOpenSavedItems|TestPasswordRecovery|TestResumableUpload|TestLibraryExportAndImport|TestImportRejects|TestReaderOffline|TestResetLinks'
 go vet ./handlers/... ./models/... ./resources/... ./routes/...
 go build -o app .
+TZ=Europe/London node --experimental-strip-types --test tests/frontend/date-groups.test.mjs
 ```
 
 ## Deployment

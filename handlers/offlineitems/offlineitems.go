@@ -18,7 +18,7 @@ func Show(r *web.Request) *web.Response {
 	if item.Path != nil {
 		file = item.FileURL()
 	}
-	return web.JSON(map[string]any{"id": item.ID, "owner": models.CurrentUser(r).ID, "title": item.Title, "url": item.URL, "source": item.Source(), "type": item.Type, "article": item.ArticleText, "preview_url": preview, "file_url": file, "mime": item.Mime, "name": item.OriginalName, "size": item.Size}).WithHeader("Cache-Control", "private, no-store")
+	return web.JSON(map[string]any{"category": item.Category, "tags": models.CleanTags(item.Tags.V), "created_at": item.CreatedAt, "id": item.ID, "owner": models.CurrentUser(r).ID, "title": item.Title, "url": item.URL, "source": item.Source(), "type": item.Type, "article": item.ArticleText, "preview_url": preview, "file_url": file, "mime": item.Mime, "name": item.OriginalName, "size": item.Size}).WithHeader("Cache-Control", "private, no-store")
 }
 
 func Index(r *web.Request) *web.Response {

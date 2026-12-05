@@ -14,13 +14,16 @@ import (
 	"time"
 
 	readability "codeberg.org/readeck/go-readability/v2"
+	"github.com/andybalholm/cascadia"
 	"github.com/gabriel-vasile/mimetype"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/charset"
 )
 
-const maxHTML = 1 << 20
+const maxHTML = 8 << 20
 const maxImage = 5 << 20
+
+var articleWidgets = cascadia.MustCompile(`nav, aside, footer, form, [role="navigation"], [role="complementary"], #utility-bar, [data-jwp-carousel], .ecom-root, .ad-unit, [class*="newsletter" i], [class*="authorbio" i], [class*="author-bio" i]`)
 
 type Result struct {
 	Title       string
@@ -56,11 +59,18 @@ func (f *Fetcher) Fetch(ctx context.Context, link string) (Result, error) {
 	if !strings.Contains(contentType, "text/html") && !strings.Contains(contentType, "application/xhtml+xml") {
 		return Result{}, errors.New("not an HTML page")
 	}
-	reader, err := charset.NewReader(io.LimitReader(response.Body, maxHTML), contentType)
+	data, err := io.ReadAll(io.LimitReader(response.Body, maxHTML+1))
 	if err != nil {
 		return Result{}, err
 	}
-	data, err := io.ReadAll(reader)
+	if len(data) > maxHTML {
+		return Result{}, errors.New("HTML page exceeds 8 MiB")
+	}
+	reader, err := charset.NewReader(bytes.NewReader(data), contentType)
+	if err != nil {
+		return Result{}, err
+	}
+	data, err = io.ReadAll(reader)
 	if err != nil {
 		return Result{}, err
 	}
@@ -69,6 +79,11 @@ func (f *Fetcher) Fetch(ctx context.Context, link string) (Result, error) {
 		return Result{}, err
 	}
 	if doc, err := html.Parse(bytes.NewReader(data)); err == nil {
+		for _, widget := range cascadia.QueryAll(doc, articleWidgets) {
+			if widget.Parent != nil {
+				widget.Parent.RemoveChild(widget)
+			}
+		}
 		parser := readability.NewParser()
 		parser.MaxElemsToParse = 15000
 		if article, err := parser.ParseDocument(doc, response.Request.URL); err == nil {

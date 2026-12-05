@@ -1,21 +1,24 @@
+import BrandLogo from '../components/BrandLogo';
 import { Form, Link } from '@inertiajs/react';
 import FormErrors from '../components/FormErrors';
 import Icon from '../components/Icon';
 export default function Auth({ register }: { register: boolean }) {
     return (
         <div className="auth-shell">
-            <Link className="brand" href="/">
-                <img src="/icon.svg?v=15" width="34" height="38" alt="" />
-                stash
-            </Link>
+            <header className="auth-header">
+                <Link className="brand" href="/">
+                    <BrandLogo />
+                </Link>
+                <Link className="auth-alternate" href={register ? '/login' : '/register'}>
+                    {register ? 'Sign in' : 'Create account'} <Icon name="arrow" />
+                </Link>
+            </header>
             <div className="auth-card">
-                <div className="auth-bookmark">
-                    <Icon name="library" />
-                </div>
-                <h1>{register ? 'Create account' : 'Sign in'}</h1>
+                <h1 id="auth-title">{register ? 'Create account' : 'Sign in'}</h1>
                 <Form
                     action={register ? '/register' : '/login'}
                     method="post"
+                    aria-labelledby="auth-title"
                     resetOnSuccess={['password', 'password_confirmation']}
                     disableWhileProcessing
                 >
@@ -41,6 +44,9 @@ export default function Auth({ register }: { register: boolean }) {
                                 id="email"
                                 name="email"
                                 autoComplete="email"
+                                autoCapitalize="none"
+                                autoCorrect="off"
+                                spellCheck={false}
                                 required
                                 maxLength={255}
                                 autoFocus={!register}
@@ -54,10 +60,13 @@ export default function Auth({ register }: { register: boolean }) {
                                 required
                                 minLength={register ? 10 : undefined}
                                 maxLength={255}
+                                aria-describedby={register ? 'password-hint' : undefined}
                             />
                             {register ? (
                                 <>
-                                    <p className="field-hint">Use at least 10 characters.</p>
+                                    <p id="password-hint" className="field-hint">
+                                        Use at least 10 characters.
+                                    </p>
                                     <label htmlFor="password_confirmation">Confirm password</label>
                                     <input
                                         type="password"
@@ -70,7 +79,7 @@ export default function Auth({ register }: { register: boolean }) {
                                     />
                                 </>
                             ) : (
-                                <>
+                                <div className="auth-options">
                                     <label className="checkbox-label">
                                         <input type="checkbox" name="remember" value="1" />
                                         Keep me signed in
@@ -78,7 +87,7 @@ export default function Auth({ register }: { register: boolean }) {
                                     <p className="forgot-link">
                                         <Link href="/forgot-password">Forgot password?</Link>
                                     </p>
-                                </>
+                                </div>
                             )}
                             <button className="button primary full-width auth-submit">
                                 {register ? 'Create account' : 'Sign in'}
@@ -87,17 +96,6 @@ export default function Auth({ register }: { register: boolean }) {
                         </>
                     )}
                 </Form>
-                <p className="auth-switch">
-                    {register ? (
-                        <>
-                            Already have an account? <Link href="/login">Sign in</Link>
-                        </>
-                    ) : (
-                        <>
-                            New to Stash? <Link href="/register">Create an account</Link>
-                        </>
-                    )}
-                </p>
             </div>
         </div>
     );

@@ -2,11 +2,11 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { clearDevice, shareStore } from '../device';
 import Icon from './Icon';
-export default function SignOut({ icon = false }: { icon?: boolean }) {
+export default function SignOut({ icon = false, className }: { icon?: boolean; className?: string }) {
     const [busy, setBusy] = useState(false);
     return (
         <button
-            className={icon ? 'icon-button' : 'button secondary'}
+            className={className ?? (icon ? 'icon-button' : 'button secondary')}
             aria-label="Sign out"
             disabled={busy}
             onClick={() => {

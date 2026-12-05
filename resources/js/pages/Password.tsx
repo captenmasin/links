@@ -1,3 +1,4 @@
+import BrandLogo from '../components/BrandLogo';
 import { Form, Link } from '@inertiajs/react';
 import FormErrors from '../components/FormErrors';
 export default function Password({
@@ -14,8 +15,7 @@ export default function Password({
     return (
         <div className="auth-shell">
             <Link className="brand" href="/">
-                <img src="/icon.svg?v=15" width="28" height="28" alt="" />
-                stash
+                <BrandLogo />
             </Link>
             <div className="auth-card">
                 <h1>{expired ? 'Reset link expired' : 'Reset password'}</h1>

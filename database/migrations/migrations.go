@@ -10,4 +10,6 @@ var All = []db.Migration{
 	{Name: "2026_12_05_000002_add_link_metadata", Run: addLinkMetadata},
 	{Name: "2026_12_05_000003_add_reading_and_transfers", Run: addReadingAndTransfers},
 	{Name: "2026_12_05_000004_add_library_revision", Run: addLibraryRevision},
+	{Name: "2026_12_05_000005_add_item_labels", Run: addItemLabels},
+	{Name: "2026_12_05_000006_add_user_avatar", Run: addUserAvatar, NoTransaction: true},
 }

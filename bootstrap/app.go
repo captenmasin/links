@@ -67,7 +67,7 @@ func Options() laravel.Options {
 func share(r *web.Request) (inertia.Props, error) {
 	var user any
 	if current := models.CurrentUser(r); current != nil {
-		user = map[string]any{"id": current.ID, "name": current.Name, "email": current.Email}
+		user = map[string]any{"id": current.ID, "name": current.Name, "email": current.Email, "avatar_url": current.AvatarURL()}
 	}
 	return inertia.Props{
 		"user":      user,

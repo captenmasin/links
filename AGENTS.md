@@ -1,6 +1,8 @@
 # Stash — Laravel for Go Application
 
-This is a Laravel Go application using Inertia React for all application pages. Preserve the black-and-white interface, Inter typography, and Phosphor icons. The library and item details use Inertia live props with an authenticated SSE transport in the same Go server.
+This is a Laravel Go application using Inertia React for all application pages. Preserve the black-and-white Journal interface with Space Grotesk headings and DM Sans body typography, and Phosphor icons. The library and item details use Inertia live props with an authenticated SSE transport in the same Go server.
+
+Keep saved images and media previews in their original colours. Use solid light-grey, fully rounded text inputs and search fields; keep textarea corners generously rounded.
 
 User preferences: never create branches beginning with `codex/`; run only tests covering changed code; omit decorative labels, slogans, and filler UI copy.
 

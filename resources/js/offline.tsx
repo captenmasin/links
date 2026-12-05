@@ -1,3 +1,4 @@
+import BrandLogo from './components/BrandLogo';
 import { createInertiaApp, Head } from '@inertiajs/react';
 import { useEffect, type ReactNode } from 'react';
 import Offline from './pages/Offline';
@@ -15,8 +16,7 @@ function OfflineLayout({ children }: { children: ReactNode }) {
             <header className="site-header">
                 <div className="header-inner">
                     <a className="brand" href="/" aria-label="Stash home">
-                        <img src="/icon.svg?v=15" width="28" height="28" alt="" />
-                        stash
+                        <BrandLogo />
                     </a>
                     <a className="text-link" href="/">
                         Open library

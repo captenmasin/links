@@ -1,3 +1,4 @@
+import Dialog from './Dialog';
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 type InstallPrompt = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -27,7 +28,7 @@ export default function InstallHelp() {
         };
     }, []);
     return (
-        <dialog ref={dialog} id="install-help" aria-labelledby="install-title">
+        <Dialog ref={dialog} id="install-help" aria-labelledby="install-title">
             <div className="dialog-heading">
                 <h1 id="install-title">Install and share to Stash</h1>
                 <button className="icon-button" aria-label="Close" onClick={() => dialog.current?.close()}>
@@ -82,6 +83,6 @@ export default function InstallHelp() {
             <p id="install-status" role="status" className="field-hint">
                 {status}
             </p>
-        </dialog>
+        </Dialog>
     );
 }

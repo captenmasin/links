@@ -1,4 +1,4 @@
-import { clearDevice, deviceStore, rememberReading, useOwner, onDeviceClear, removeDownload, saveDownload, storeMedia } from './device-store.js?v=15';
+import { clearDevice, deviceStore, rememberReading, useOwner, onDeviceClear, removeDownload, saveDownload, storeMedia } from './device-store.js?v=16';
 
 const owner = document.body.dataset.user;
 const announce = (message) => {

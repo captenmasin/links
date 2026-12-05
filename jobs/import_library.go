@@ -76,6 +76,9 @@ func (j ImportLibrary) Handle(ctx context.Context) error {
 			}
 			paths = append(paths, *item.Path)
 		}
+		item.Category = models.CleanCategory(record.Category)
+		item.CategoryKey = models.CategoryKey(item.Category)
+		item.Tags = db.NewJSON(models.CleanTags(record.Tags))
 		item.Title = record.Title
 		item.TitleCustom = record.TitleCustom
 		item.Notes = record.Notes

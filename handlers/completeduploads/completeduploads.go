@@ -16,12 +16,14 @@ import (
 )
 
 type Input struct {
-	Title *string `json:"title"`
-	Notes *string `json:"notes"`
+	Category *string  `json:"category"`
+	Tags     []string `json:"tags"`
+	Title    *string  `json:"title"`
+	Notes    *string  `json:"notes"`
 }
 
 func (f *Input) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Title, rule.Max(255)), rule.Field(&f.Notes, rule.Max(10000)))
+	return validation.For(f, rule.Field(&f.Category, rule.Max(models.MaxCategoryLength)), rule.Field(&f.Tags, rule.Max(models.MaxTags), rule.Each(rule.Max(models.MaxTagLength))), rule.Field(&f.Title, rule.Max(255)), rule.Field(&f.Notes, rule.Max(10000)))
 }
 func Store(r *web.Request) *web.Response {
 	upload, err := uploads.Owned(r)
@@ -53,6 +55,9 @@ func Store(r *web.Request) *web.Response {
 		item.TitleCustom = true
 	}
 	item.Notes = f.Notes
+	item.Category = models.CleanCategory(f.Category)
+	item.CategoryKey = models.CategoryKey(item.Category)
+	item.Tags = db.NewJSON(models.CleanTags(f.Tags))
 	created := false
 	err = db.Transaction(r, func(ctx context.Context) error {
 		var err error

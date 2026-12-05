@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#ffffff"><meta name="csrf-token" content="{{csrfToken}}"><meta name="description" content="A personal library for links, images, videos, and files you want to come back to."><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#171717"><meta name="csrf-token" content="{{csrfToken}}"><meta name="description" content="A personal library for links, images, videos, and files you want to come back to."><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>{{.Title | default "Your library"}} · Stash</title>
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=15"><link rel="apple-touch-icon" href="/icons/icon-192-mono.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/app.css?v=15"><script src="/assets/app.js?v=15" type="module"></script>
+<link rel="icon" href="/favicon.ico?v=21" sizes="any"><link rel="icon" type="image/svg+xml" href="/icon.svg?v=21"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=21"><link rel="manifest" href="/manifest.webmanifest?v=21"><link rel="preload" href="/fonts/DMSans-Variable.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="/fonts/SpaceGrotesk-Variable.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="/assets/app.css?v=26"><script src="/assets/app.js?v=16" type="module"></script>
 </head>
 <body data-user="{{with user}}{{.ID}}{{end}}" data-auth="{{if auth}}1{{else}}0{{end}}" data-signed-out="{{if session "signed_out"}}1{{else}}0{{end}}" class="{{if .AuthPage}}auth-page{{end}}">
 <a class="skip-link" href="#main">Skip to content</a>
 {{if not .AuthPage}}
 <header class="site-header"><div class="header-inner">
-    <a class="brand" href="/" aria-label="Stash home"><img src="/icon.svg?v=15" width="28" height="28" alt="">stash</a>
+    <a class="brand" href="/" aria-label="Stash home"><img src="/logo.svg?v=20" width="111" height="32" alt="Stash"></a>
     <div class="header-actions">
         <a href="/settings" class="icon-button" aria-label="Settings" title="Settings">{{icon "menu"}}</a>
         {{if auth}}<span class="account-name">{{with user}}{{.Name}}{{end}}</span><form method="post" action="/logout">{{csrfField}}<button type="submit" class="icon-button" aria-label="Sign out">{{icon "logout"}}</button></form>

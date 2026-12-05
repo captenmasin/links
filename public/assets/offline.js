@@ -1,5 +1,5 @@
 import { shareStore } from './share-store.js';
-import { clearDevice, deviceStore, paragraphs, rememberReading, onDeviceClear, mediaCache, removeDownload, loadMedia } from './device-store.js?v=15';
+import { clearDevice, deviceStore, paragraphs, rememberReading, onDeviceClear, mediaCache, removeDownload, loadMedia } from './device-store.js?v=16';
 
 const main = document.getElementById('main');
 const urls = [];

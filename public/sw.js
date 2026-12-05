@@ -1,7 +1,7 @@
 import { shareStore } from './assets/share-store.js';
 
-const CACHE = 'stash-shell-v1';
-const SHELL = ['/offline.html', '/assets/device-store.js?v=15', '/assets/app.css?v=15', '/assets/share-store.js', '/icon.svg?v=15', '/fonts/InterVariable.woff2'];
+const CACHE = 'stash-shell-v13';
+const SHELL = ['/offline.html', '/assets/device-store.js?v=16', '/assets/app.css?v=26', '/assets/share-store.js', '/icon.svg?v=21', '/logo.svg?v=20', '/fonts/DMSans-Variable.ttf', '/fonts/SpaceGrotesk-Variable.ttf'];
 self.addEventListener('install', (event) => {
     event.waitUntil((async () => {
         const manifest = await (await fetch('/build/manifest.json', { cache: 'no-store' })).json();

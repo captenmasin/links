@@ -2,6 +2,8 @@ package models
 
 import (
 	"context"
+	"crypto/sha256"
+	"fmt"
 	"time"
 
 	"go.laravel.com/auth"
@@ -15,6 +17,7 @@ type User struct {
 	EmailVerifiedAt *time.Time `json:"email_verified_at"`
 	Password        string     `json:"-"`
 	RememberToken   *string    `json:"-"`
+	Avatar          *[]byte    `json:"-"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
 }
@@ -24,3 +27,11 @@ func CurrentUser(ctx context.Context) *User {
 }
 
 func (u User) MailAddress() mail.Address { return mail.Address{Name: u.Name, Email: u.Email} }
+
+func (u User) AvatarURL() string {
+	if u.Avatar == nil || len(*u.Avatar) == 0 {
+		return ""
+	}
+	sum := sha256.Sum256(*u.Avatar)
+	return fmt.Sprintf("/settings/avatar?v=%x", sum[:12])
+}

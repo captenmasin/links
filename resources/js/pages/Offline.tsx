@@ -1,13 +1,18 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { clearDevice, deviceReady, deviceStore, rememberReading, removeDownload, shareStore } from '../device';
-import { loadMedia, mediaCache } from '../../../public/assets/device-store.js?v=15';
+import { loadMedia, mediaCache } from '../../../public/assets/device-store.js?v=16';
 import Icon from '../components/Icon';
+import VideoPlayer from '../components/VideoPlayer';
+import { groupBySavedDate } from '../date-groups';
 type Download = {
     id: string;
     owner: string;
     title: string;
     source: string;
+    created_at?: string;
+    category?: string | null;
+    tags?: string[];
     article?: string;
     url?: string;
     mime?: string;
@@ -188,13 +193,7 @@ export default function Offline() {
                                 {selected.mime?.startsWith('image/') ? (
                                     <img className="offline-media" src={file} alt={selected.title} />
                                 ) : selected.mime?.startsWith('video/') ? (
-                                    <video
-                                        className="offline-media"
-                                        src={file}
-                                        controls
-                                        playsInline
-                                        poster={previews[selected.id]}
-                                    />
+                                    <VideoPlayer src={file} title={selected.title} poster={previews[selected.id]} />
                                 ) : null}
                                 <a className="button secondary" href={file} download={selected.name || selected.title}>
                                     Download file
@@ -236,51 +235,70 @@ export default function Offline() {
                                         onChange={(event) => setQuery(event.target.value)}
                                     />
                                 </search>
-                                <ul className="saved-list" role="list">
-                                    {items
-                                        .filter((item) =>
-                                            `${item.title} ${item.source} ${item.article || ''}`
-                                                .toLowerCase()
-                                                .includes(query.toLowerCase()),
-                                        )
-                                        .map((item) => (
-                                            <li className="saved-row" key={item.id}>
-                                                <a
-                                                    className="saved-link"
-                                                    href={`/items/${item.id}${item.article ? '/read' : ''}`}
-                                                    onClick={(event) => {
-                                                        if (
-                                                            event.button !== 0 ||
-                                                            event.metaKey ||
-                                                            event.ctrlKey ||
-                                                            event.shiftKey ||
-                                                            event.altKey
-                                                        )
-                                                            return;
-                                                        event.preventDefault();
-                                                        navigate(event.currentTarget.getAttribute('href')!);
-                                                    }}
-                                                >
-                                                    <span className="row-preview">
-                                                        {previews[item.id] ? (
-                                                            <img
-                                                                src={previews[item.id]}
-                                                                alt=""
-                                                                width="144"
-                                                                height="96"
-                                                            />
-                                                        ) : (
-                                                            <Icon name="file" />
-                                                        )}
-                                                    </span>
-                                                    <span className="row-copy">
-                                                        <span className="row-title">{item.title}</span>
-                                                        <span className="row-meta">{item.source}</span>
-                                                    </span>
-                                                </a>
-                                            </li>
-                                        ))}
-                                </ul>
+                                {groupBySavedDate(
+                                    items.filter((item) =>
+                                        `${item.title} ${item.source} ${item.article || ''} ${item.category || ''} ${(item.tags || []).join(' ')}`
+                                            .toLowerCase()
+                                            .includes(query.toLowerCase()),
+                                    ),
+                                ).map((group) => (
+                                    <section
+                                        className="date-group"
+                                        key={group.key}
+                                        aria-labelledby={`download-date-${group.key}`}
+                                    >
+                                        <h2 id={`download-date-${group.key}`} className="date-heading">
+                                            {group.label}
+                                        </h2>
+                                        <ul className="saved-list" role="list">
+                                            {group.items.map((item) => (
+                                                <li className="saved-row" key={item.id}>
+                                                    <a
+                                                        className="saved-link"
+                                                        href={`/items/${item.id}${item.article ? '/read' : ''}`}
+                                                        onClick={(event) => {
+                                                            if (
+                                                                event.button !== 0 ||
+                                                                event.metaKey ||
+                                                                event.ctrlKey ||
+                                                                event.shiftKey ||
+                                                                event.altKey
+                                                            )
+                                                                return;
+                                                            event.preventDefault();
+                                                            navigate(event.currentTarget.getAttribute('href')!);
+                                                        }}
+                                                    >
+                                                        <span className="row-preview">
+                                                            {previews[item.id] ? (
+                                                                <img
+                                                                    src={previews[item.id]}
+                                                                    alt=""
+                                                                    width="144"
+                                                                    height="96"
+                                                                />
+                                                            ) : (
+                                                                <Icon name="file" />
+                                                            )}
+                                                        </span>
+                                                        <span className="row-copy">
+                                                            <span className="row-title">{item.title}</span>
+                                                            <span className="row-meta">{item.source}</span>
+                                                            {(item.category || item.tags?.length) && (
+                                                                <span className="row-labels">
+                                                                    {item.category && <span>{item.category}</span>}
+                                                                    {item.tags?.map((tag) => (
+                                                                        <span key={tag}>#{tag}</span>
+                                                                    ))}
+                                                                </span>
+                                                            )}
+                                                        </span>
+                                                    </a>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </section>
+                                ))}
                             </>
                         ) : (
                             <>

@@ -1,8 +1,9 @@
+import BrandLogo from '../components/BrandLogo';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { clearDevice, deviceStore, onDeviceClear, prepareDevice, shareStore, useOwner, type Shared } from '../device';
 import Icon from '../components/Icon';
-import SignOut from '../components/SignOut';
+import AccountMenu from '../components/AccountMenu';
 import InstallHelp from '../components/InstallHelp';
 export default function Layout({ children }: { children: ReactNode }) {
     const { props, component } = usePage<Shared>();
@@ -12,7 +13,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         document.body.dataset.user = props.user ? String(props.user.id) : '';
         document.body.dataset.auth = props.user ? '1' : '0';
         document.body.dataset.signedOut = props.signedOut ? '1' : '0';
-        document.body.className = auth ? 'auth-page' : '';
+        document.body.className = auth ? 'auth-page' : component === 'Library' ? 'library-page' : '';
         document.querySelector('meta[name="csrf-token"]')?.setAttribute('content', props.csrf);
         prepareDevice(
             (async () => {
@@ -28,7 +29,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 }
             })(),
         );
-    }, [props.user?.id, props.csrf, props.signedOut, auth]);
+    }, [props.user?.id, props.csrf, props.signedOut, auth, component]);
     useEffect(() => {
         if (props.status) setToast(props.status);
     }, [props.status]);
@@ -81,24 +82,11 @@ export default function Layout({ children }: { children: ReactNode }) {
                 <header className="site-header">
                     <div className="header-inner">
                         <Link className="brand" href="/" aria-label="Stash home">
-                            <img src="/icon.svg?v=15" width="28" height="28" alt="" />
-                            stash
+                            <BrandLogo />
                         </Link>
                         <div className="header-actions">
-                            {props.user && (
-                                <>
-                                    <Link
-                                        href="/settings"
-                                        className="icon-button"
-                                        aria-label="Settings"
-                                        title="Settings"
-                                    >
-                                        <Icon name="menu" />
-                                    </Link>
-                                    <span className="account-name">{props.user.name}</span>
-                                    <SignOut icon />
-                                </>
-                            )}
+                            {component === 'Library' && <div id="library-actions" />}
+                            {props.user && <AccountMenu key={component} user={props.user} />}
                         </div>
                     </div>
                 </header>

@@ -1,10 +1,19 @@
+import Dialog from '../components/Dialog';
 import { Form, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 import { deviceStore, removeDownload, type Item as SavedItem, type Shared } from '../device';
 import FormErrors from '../components/FormErrors';
 import Icon from '../components/Icon';
+import VideoPlayer from '../components/VideoPlayer';
 import OfflineButton from '../components/OfflineButton';
-export default function Item({ item }: { item: SavedItem }) {
+import OrganisationFields, { splitTags, type LabelOptions } from '../components/OrganisationFields';
+export default function Item({
+    item,
+    labels = { categories: [], tags: [] },
+}: {
+    item: SavedItem;
+    labels?: LabelOptions;
+}) {
     const { user } = usePage<Shared>().props;
     const dialog = useRef<HTMLDialogElement>(null);
     const title = useRef<HTMLInputElement>(null);
@@ -37,7 +46,7 @@ export default function Item({ item }: { item: SavedItem }) {
                         <Icon name="arrow" />
                     </a>
                 ) : (
-                    <a className="button primary" href={`${item.file_url}?download=1`}>
+                    <a className="button primary" href={`${item.file_url}?download=1`} download>
                         Download
                         <Icon name="download" />
                     </a>
@@ -79,14 +88,7 @@ export default function Item({ item }: { item: SavedItem }) {
                     </div>
                 ) : item.type === 'video' && item.has_file && item.previewable ? (
                     <div className="item-media">
-                        <video
-                            controls
-                            playsInline
-                            poster={item.preview_url || undefined}
-                            preload="metadata"
-                            src={item.file_url}
-                            aria-label={item.title}
-                        />
+                        <VideoPlayer poster={item.preview_url || undefined} src={item.file_url} title={item.title} />
                     </div>
                 ) : item.preview_url ? (
                     <div className="item-media">
@@ -118,6 +120,7 @@ export default function Item({ item }: { item: SavedItem }) {
                     method="patch"
                     action={item.href}
                     className="edit-form"
+                    transform={(data) => ({ ...data, tags: splitTags(String(data.tags || '')) })}
                     options={{ preserveScroll: true }}
                     onSuccess={() => {
                         dirty.current = false;
@@ -149,6 +152,15 @@ export default function Item({ item }: { item: SavedItem }) {
                                     dirty.current = true;
                                 }}
                             />
+                            <OrganisationFields
+                                prefix="item"
+                                category={item.category || ''}
+                                tags={(item.tags || []).join(', ')}
+                                categories={labels.categories}
+                                onInput={() => {
+                                    dirty.current = true;
+                                }}
+                            />
                             <div className="edit-actions">
                                 <button className="button primary">Save changes</button>
                                 <button
@@ -164,7 +176,7 @@ export default function Item({ item }: { item: SavedItem }) {
                     )}
                 </Form>
             </div>
-            <dialog ref={dialog} id="delete-dialog" aria-labelledby="delete-title">
+            <Dialog ref={dialog} id="delete-dialog" aria-labelledby="delete-title">
                 <div className="dialog-heading">
                     <h1 id="delete-title">Delete this item?</h1>
                     <button className="icon-button" aria-label="Close" onClick={() => dialog.current?.close()}>
@@ -192,7 +204,7 @@ export default function Item({ item }: { item: SavedItem }) {
                         Delete item
                     </button>
                 </div>
-            </dialog>
+            </Dialog>
         </>
     );
 }

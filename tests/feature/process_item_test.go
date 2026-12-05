@@ -56,6 +56,27 @@ func TestItemSavesImmediatelyAndQueuesMetadata(t *testing.T) {
 	c.GetJSON(fmt.Sprintf("/items/updates?ids=%d", item.ID)).AssertOK().AssertSee("Actual & readable title").AssertDontSee("article_text")
 }
 
+func TestItemRefreshReplacesTruncatedArticle(t *testing.T) {
+	c := tests.New(t)
+	queuetest.New(c)
+	user := c.Create(factories.User)
+	item := models.Item{UserID: user.ID, Title: "Saved story", Type: "link", URL: new("https://example.com/story"), ArticleText: new("Unrelated navigation")}
+	if err := model.Create(c.Context(), &item); err != nil {
+		t.Fatal(err)
+	}
+	c = c.ActingAs(&user)
+	opening := strings.TrimSpace(strings.Repeat("The developers designed sprawling levels before discovering the console's memory constraints. ", 8))
+	ending := "They still produced memorable levels within those limitations."
+	fakeMetadata(c.Context(), `<html><head><title>Saved story</title><script>`+strings.Repeat(" ", 1100000)+`</script></head><body><nav>Unrelated navigation</nav><article><p>`+opening+`</p><div data-jwp-carousel><p>Latest Videos</p></div><p>`+ending+`</p></article></body></html>`)
+
+	c.PostJSON(item.PreviewURL(), map[string]any{}).AssertOK()
+	c.Attempt(jobs.ProcessItem{ItemID: item.ID}).AssertSucceeded()
+	article := opening + "\n\n" + ending
+	c.AssertDatabaseHas("items", db.Values{"id": item.ID, "article_text": article, "processing": false})
+	c.Get(item.ReaderURL()).AssertOK().AssertInertia("Reader").AssertProp("article", article)
+	c.GetJSON(item.Href() + "/offline").AssertOK().AssertSee(ending).AssertDontSee("Unrelated navigation").AssertDontSee("Latest Videos")
+}
+
 func TestItemMetadataPreservesCustomAndConcurrentEdits(t *testing.T) {
 	c := tests.New(t)
 	queuetest.New(c)

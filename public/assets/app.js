@@ -1,7 +1,7 @@
 import { shareStore } from './share-store.js';
-import './reading.js?v=15';
-import { deviceStore } from './device-store.js?v=15';
-import { requestJSON, sendWithProgress, uploadFile } from './uploads.js?v=15';
+import './reading.js?v=16';
+import { deviceStore } from './device-store.js?v=16';
+import { requestJSON, sendWithProgress, uploadFile } from './uploads.js?v=16';
 
 const $ = (selector) => document.querySelector(selector);
 const toast = (message) => {

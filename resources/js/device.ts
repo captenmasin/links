@@ -7,9 +7,9 @@ export {
     rememberReading,
     onDeviceClear,
     useOwner,
-} from '../../public/assets/device-store.js?v=15';
+} from '../../public/assets/device-store.js?v=16';
 export { shareStore } from '../../public/assets/share-store.js';
-export { requestJSON, sendWithProgress, uploadFile } from '../../public/assets/uploads.js?v=15';
+export { requestJSON, sendWithProgress, uploadFile } from '../../public/assets/uploads.js?v=16';
 export function announce(message: string) {
     window.dispatchEvent(new CustomEvent('stash:toast', { detail: message }));
 }
@@ -18,7 +18,7 @@ export function prepareDevice(task: Promise<void>) {
     deviceReady = task.catch(() => {});
 }
 export type Shared = {
-    user: { id: number; name: string; email: string } | null;
+    user: { id: number; name: string; email: string; avatar_url?: string } | null;
     csrf: string;
     status: string | null;
     signedOut: boolean | null;
@@ -30,6 +30,9 @@ export type Item = {
     title: string;
     description: string | null;
     notes: string | null;
+    category: string | null;
+    tags: string[];
+    extension: string;
     type: 'link' | 'image' | 'video' | 'file';
     url: string | null;
     source: string;

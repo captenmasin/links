@@ -1,12 +1,20 @@
+import Dialog from './Dialog';
 import { router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { announce, deviceReady, deviceStore, requestJSON, shareStore, uploadFile } from '../device';
 import Icon from './Icon';
+import OrganisationFields, { splitTags, type LabelOptions } from './OrganisationFields';
 const ACCEPT =
     '.jpg,.jpeg,.png,.gif,.webp,.avif,.heic,.mp4,.mov,.webm,.m4v,.ogv,.mp3,.m4a,.wav,.ogg,.pdf,.txt,.md,.csv,.json,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.epub';
 type Incoming = { id: string; title: string; text: string; url: string; files: File[] };
-export default function SaveDialog({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
-    const form = useForm({ url: '', title: '', notes: '' });
+export default function SaveDialog({
+    dialog,
+    labels,
+}: {
+    dialog: RefObject<HTMLDialogElement | null>;
+    labels: LabelOptions;
+}) {
+    const form = useForm({ url: '', title: '', notes: '', category: '', tags: '' });
     const [files, setFiles] = useState<File[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -47,6 +55,8 @@ export default function SaveDialog({ dialog }: { dialog: RefObject<HTMLDialogEle
                     file,
                     {
                         notes: data.notes || null,
+                        category: data.category || null,
+                        tags: splitTags(data.tags),
                         ...(!data.url && selected.length === 1 && data.title ? { title: data.title } : {}),
                     },
                     transfer.signal,
@@ -64,7 +74,13 @@ export default function SaveDialog({ dialog }: { dialog: RefObject<HTMLDialogEle
                 const result = await requestJSON('/items', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url: data.url, title: data.title || null, notes: data.notes || null }),
+                    body: JSON.stringify({
+                        url: data.url,
+                        title: data.title || null,
+                        notes: data.notes || null,
+                        category: data.category || null,
+                        tags: splitTags(data.tags),
+                    }),
                     signal: transfer.signal,
                 });
                 message = result.message;
@@ -146,6 +162,8 @@ export default function SaveDialog({ dialog }: { dialog: RefObject<HTMLDialogEle
                 }
                 const data = {
                     url,
+                    category: '',
+                    tags: '',
                     title: (incoming.title || '').slice(0, 255),
                     notes: text.trim() === candidate ? '' : text.slice(0, 10000),
                 };
@@ -166,7 +184,7 @@ export default function SaveDialog({ dialog }: { dialog: RefObject<HTMLDialogEle
         };
     }, []);
     return (
-        <dialog ref={dialog} id="save-dialog" aria-labelledby="save-title" onClose={() => controller.current?.abort()}>
+        <Dialog ref={dialog} id="save-dialog" aria-labelledby="save-title" onClose={() => controller.current?.abort()}>
             <div className="dialog-heading">
                 <h1 id="save-title">Save to Stash</h1>
                 <button className="icon-button" aria-label="Close" onClick={() => dialog.current?.close()}>
@@ -249,6 +267,17 @@ export default function SaveDialog({ dialog }: { dialog: RefObject<HTMLDialogEle
                     onChange={(event) => form.setData('notes', event.target.value)}
                     disabled={busy}
                 />
+                <details className="save-organisation">
+                    <summary>Category and tags</summary>
+                    <OrganisationFields
+                        prefix="save"
+                        category={form.data.category}
+                        tags={form.data.tags}
+                        categories={labels.categories}
+                        disabled={busy}
+                        onChange={(field, value) => form.setData(field, value)}
+                    />
+                </details>
                 <div className="dialog-actions">
                     <button type="button" className="button secondary" onClick={() => dialog.current?.close()}>
                         Cancel
@@ -276,6 +305,6 @@ export default function SaveDialog({ dialog }: { dialog: RefObject<HTMLDialogEle
                     {error}
                 </p>
             </form>
-        </dialog>
+        </Dialog>
     );
 }

@@ -2,6 +2,7 @@ package models
 
 import (
 	"fmt"
+	"go.laravel.com/db"
 	"net/url"
 	"path/filepath"
 	"strings"
@@ -9,30 +10,33 @@ import (
 )
 
 type Item struct {
-	PreviewError *string   `json:"preview_error"`
-	SiteName     *string   `json:"site_name"`
-	ArticleText  *string   `json:"-"`
-	URLKey       *string   `json:"-"`
-	ContentHash  *string   `json:"-"`
-	TitleCustom  bool      `json:"-"`
-	Processing   bool      `json:"processing"`
-	Description  *string   `json:"description"`
-	PreviewPath  *string   `json:"-"`
-	PreviewMime  *string   `json:"-"`
-	ID           int64     `json:"id"`
-	UserID       int64     `json:"user_id"`
-	Title        string    `json:"title"`
-	URL          *string   `json:"url"`
-	Notes        *string   `json:"notes"`
-	Type         string    `json:"type"`
-	Path         *string   `json:"-"`
-	Mime         *string   `json:"mime"`
-	OriginalName *string   `json:"original_name"`
-	Size         *int64    `json:"size"`
-	Favorite     bool      `json:"favorite"`
-	Archived     bool      `json:"archived"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	Category     *string           `json:"category"`
+	CategoryKey  *string           `json:"-"`
+	Tags         db.JSON[[]string] `json:"tags" db:",default"`
+	PreviewError *string           `json:"preview_error"`
+	SiteName     *string           `json:"site_name"`
+	ArticleText  *string           `json:"-"`
+	URLKey       *string           `json:"-"`
+	ContentHash  *string           `json:"-"`
+	TitleCustom  bool              `json:"-"`
+	Processing   bool              `json:"processing"`
+	Description  *string           `json:"description"`
+	PreviewPath  *string           `json:"-"`
+	PreviewMime  *string           `json:"-"`
+	ID           int64             `json:"id"`
+	UserID       int64             `json:"user_id"`
+	Title        string            `json:"title"`
+	URL          *string           `json:"url"`
+	Notes        *string           `json:"notes"`
+	Type         string            `json:"type"`
+	Path         *string           `json:"-"`
+	Mime         *string           `json:"mime"`
+	OriginalName *string           `json:"original_name"`
+	Size         *int64            `json:"size"`
+	Favorite     bool              `json:"favorite"`
+	Archived     bool              `json:"archived"`
+	CreatedAt    time.Time         `json:"created_at"`
+	UpdatedAt    time.Time         `json:"updated_at"`
 }
 
 func (i Item) Domain() string {

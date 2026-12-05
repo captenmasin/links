@@ -24,15 +24,24 @@ import (
 )
 
 type Filters struct {
-	Q    string `json:"q"`
-	Page int    `json:"page"`
+	Q        string `json:"q"`
+	Page     int    `json:"page"`
+	Category string `json:"category"`
+	Tag      string `json:"tag"`
 }
 
 func (f *Filters) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Q, rule.Max(200)), rule.Field(&f.Page, rule.Min(1), rule.Max(1000000)))
+	return validation.For(f, rule.Field(&f.Q, rule.Max(200)), rule.Field(&f.Category, rule.Max(models.MaxCategoryLength)), rule.Field(&f.Tag, rule.Max(models.MaxTagLength)), rule.Field(&f.Page, rule.Min(1), rule.Max(1000000)))
 }
 
 type Card struct {
+	Category    *string   `json:"category"`
+	Tags        []string  `json:"tags"`
+	FileURL     string    `json:"file_url"`
+	HasFile     bool      `json:"has_file"`
+	Previewable bool      `json:"previewable"`
+	Extension   string    `json:"extension"`
+	Mime        *string   `json:"mime"`
 	ID          int64     `json:"id"`
 	Title       string    `json:"title"`
 	Description *string   `json:"description"`
@@ -47,11 +56,12 @@ type Card struct {
 }
 
 type Listing struct {
-	Items    []Card `json:"items"`
-	Previous string `json:"previous"`
-	Next     string `json:"next"`
-	Page     int    `json:"page"`
-	Pages    int    `json:"pages"`
+	Labels   LabelOptions `json:"labels"`
+	Items    []Card       `json:"items"`
+	Previous string       `json:"previous"`
+	Next     string       `json:"next"`
+	Page     int          `json:"page"`
+	Pages    int          `json:"pages"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -62,10 +72,14 @@ func Index(r *web.Request) *web.Response {
 	if f.Page == 0 {
 		f.Page = 1
 	}
+	f.Category = strings.ToLower(strings.Join(strings.Fields(f.Category), " "))
+	f.Tag = strings.ToLower(strings.Join(strings.Fields(strings.TrimPrefix(strings.TrimSpace(f.Tag), "#")), " "))
 	userID := models.CurrentUser(r).ID
 	return inertia.Render("Library", inertia.Props{
-		"search": f.Q,
-		"title":  "Saved",
+		"search":   f.Q,
+		"category": f.Category,
+		"tag":      f.Tag,
+		"title":    "Saved",
 		"library": inertia.Lazy(func(ctx context.Context) (Listing, error) {
 			return listing(ctx, userID, f)
 		}).Live(libraryevents.Changed{UserID: userID}),
@@ -75,10 +89,16 @@ func Index(r *web.Request) *web.Response {
 func listing(ctx context.Context, userID int64, f Filters) (Listing, error) {
 	result := Listing{Items: []Card{}, Page: f.Page}
 	query := model.Query[models.Item]().WhereEq("user_id", userID)
+	if f.Category != "" {
+		query = query.WhereEq("category_key", f.Category)
+	}
+	if f.Tag != "" {
+		query = query.WhereJSONContains("tags", f.Tag)
+	}
 	if f.Q != "" {
 		pattern := "%" + f.Q + "%"
 		query = query.WhereGroup(func(q *model.Builder[models.Item]) *model.Builder[models.Item] {
-			return q.Where("title", "like", pattern).OrWhere("notes", "like", pattern).OrWhere("url", "like", pattern).OrWhere("original_name", "like", pattern).OrWhere("description", "like", pattern).OrWhere("site_name", "like", pattern).OrWhere("article_text", "like", pattern)
+			return q.Where("title", "like", pattern).OrWhere("notes", "like", pattern).OrWhere("url", "like", pattern).OrWhere("original_name", "like", pattern).OrWhere("description", "like", pattern).OrWhere("site_name", "like", pattern).OrWhere("article_text", "like", pattern).OrWhere("category", "like", pattern).OrWhere("tags", "like", pattern)
 		})
 	}
 	total, err := query.Count(ctx)
@@ -106,34 +126,47 @@ func listing(ctx context.Context, userID int64, f Filters) (Listing, error) {
 		} else if item.Title != item.Domain() {
 			meta = item.Source()
 		}
-		result.Items = append(result.Items, Card{ID: item.ID, Title: item.Title, Description: item.Description, Type: item.Type, OpenURL: href, External: item.URL != nil, Href: item.Href(), PreviewURL: preview, Meta: meta, CreatedAt: item.CreatedAt, Processing: item.Processing})
+		fileURL, extension := "", ""
+		if item.Path != nil {
+			fileURL, extension = item.FileURL(), item.Extension()
+		}
+		result.Items = append(result.Items, Card{Category: item.Category, Tags: models.CleanTags(item.Tags.V), FileURL: fileURL, HasFile: item.Path != nil, Previewable: item.Previewable(), Mime: item.Mime, Extension: extension, ID: item.ID, Title: item.Title, Description: item.Description, Type: item.Type, OpenURL: href, External: item.URL != nil, Href: item.Href(), PreviewURL: preview, Meta: meta, CreatedAt: item.CreatedAt, Processing: item.Processing})
 	}
 	if f.Page > 1 {
-		result.Previous = pageURL(f.Q, f.Page-1)
+		result.Previous = pageURL(f, f.Page-1)
 	}
 	if f.Page < result.Pages {
-		result.Next = pageURL(f.Q, f.Page+1)
+		result.Next = pageURL(f, f.Page+1)
 	}
-	return result, nil
+	result.Labels, err = Labels(ctx, userID)
+	return result, err
 }
 
-func pageURL(search string, page int) string {
+func pageURL(filters Filters, page int) string {
 	query := url.Values{"page": {fmt.Sprint(page)}}
-	if search != "" {
-		query.Set("q", search)
+	if filters.Q != "" {
+		query.Set("q", filters.Q)
+	}
+	if filters.Category != "" {
+		query.Set("category", filters.Category)
+	}
+	if filters.Tag != "" {
+		query.Set("tag", filters.Tag)
 	}
 	return "/?" + query.Encode()
 }
 
 type NewItem struct {
-	Title *string       `json:"title"`
-	URL   *string       `json:"url"`
-	Notes *string       `json:"notes"`
-	Files []*web.Upload `json:"files"`
+	Category *string       `json:"category"`
+	Tags     []string      `json:"tags"`
+	Title    *string       `json:"title"`
+	URL      *string       `json:"url"`
+	Notes    *string       `json:"notes"`
+	Files    []*web.Upload `json:"files"`
 }
 
 func (f *NewItem) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Title, rule.Max(255)), rule.Field(&f.URL, rule.URLSchemes("http", "https"), rule.Max(8192)), rule.Field(&f.Notes, rule.Max(10000)), rule.Field(&f.Files, rule.Max(10), rule.Each(rule.File, rule.Max(models.MaxUploadSize/1024), rule.Extensions(models.UploadExtensions...))))
+	return validation.For(f, rule.Field(&f.Category, rule.Max(models.MaxCategoryLength)), rule.Field(&f.Tags, rule.Max(models.MaxTags), rule.Each(rule.Max(models.MaxTagLength))), rule.Field(&f.Title, rule.Max(255)), rule.Field(&f.URL, rule.URLSchemes("http", "https"), rule.Max(8192)), rule.Field(&f.Notes, rule.Max(10000)), rule.Field(&f.Files, rule.Max(10), rule.Each(rule.File, rule.Max(models.MaxUploadSize/1024), rule.Extensions(models.UploadExtensions...))))
 }
 func Store(r *web.Request) *web.Response {
 	f, err := r.Validate[NewItem]()
@@ -158,6 +191,9 @@ func Store(r *web.Request) *web.Response {
 				title = *f.Title
 			}
 			item := models.Item{UserID: models.CurrentUser(r).ID, Title: title, URL: f.URL, Notes: f.Notes, Type: kind}
+			item.Category = models.CleanCategory(f.Category)
+			item.CategoryKey = models.CategoryKey(item.Category)
+			item.Tags = db.NewJSON(models.CleanTags(f.Tags))
 			item.TitleCustom = f.Title != nil
 			item.Processing = true
 			key := linkmeta.URLKey(*f.URL)
@@ -215,7 +251,8 @@ func Store(r *web.Request) *web.Response {
 			if f.Title != nil && f.URL == nil && len(f.Files) == 1 {
 				title = *f.Title
 			}
-			item := models.Item{UserID: models.CurrentUser(r).ID, Title: title, Notes: f.Notes, Type: kind, Processing: true, ContentHash: &hash, Path: &path, Mime: &mime, OriginalName: &file.Name, Size: &file.Size}
+			item := models.Item{Category: models.CleanCategory(f.Category), Tags: db.NewJSON(models.CleanTags(f.Tags)), UserID: models.CurrentUser(r).ID, Title: title, Notes: f.Notes, Type: kind, Processing: true, ContentHash: &hash, Path: &path, Mime: &mime, OriginalName: &file.Name, Size: &file.Size}
+			item.CategoryKey = models.CategoryKey(item.Category)
 			if err := model.Create(ctx, &item); err != nil {
 				if db.IsUniqueViolation(err) {
 					_ = disk.Delete(ctx, path)
@@ -260,7 +297,8 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return inertia.Render("Item", inertia.Props{
-		"title": item.Title,
+		"title":  item.Title,
+		"labels": inertia.Lazy(func(ctx context.Context) (LabelOptions, error) { return Labels(ctx, item.UserID) }).Live(libraryevents.Changed{UserID: item.UserID}),
 		"item": inertia.Lazy(func(ctx context.Context) (map[string]any, error) {
 			fresh, err := model.Query[models.Item]().WhereEq("user_id", item.UserID).Find(ctx, item.ID)
 			if err != nil {
@@ -272,12 +310,14 @@ func Show(r *web.Request) *web.Response {
 }
 
 type Changes struct {
-	Title validation.Sometimes[string] `json:"title"`
-	Notes validation.Sometimes[string] `json:"notes"`
+	Category validation.Sometimes[*string]  `json:"category"`
+	Tags     validation.Sometimes[[]string] `json:"tags"`
+	Title    validation.Sometimes[string]   `json:"title"`
+	Notes    validation.Sometimes[*string]  `json:"notes"`
 }
 
 func (f *Changes) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Title, rule.Required, rule.Max(255)), rule.Field(&f.Notes, rule.Max(10000)))
+	return validation.For(f, rule.Field(&f.Category, rule.Max(models.MaxCategoryLength)), rule.Field(&f.Tags, rule.Max(models.MaxTags), rule.Each(rule.Max(models.MaxTagLength))), rule.Field(&f.Title, rule.Required, rule.Max(255)), rule.Field(&f.Notes, rule.Max(10000)))
 }
 func Update(r *web.Request) *web.Response {
 	item, err := Owned(r)
@@ -289,14 +329,18 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	values := db.Values{}
+	if f.Category.Present {
+		category := models.CleanCategory(f.Category.Value)
+		values["category"], values["category_key"] = category, models.CategoryKey(category)
+	}
+	if f.Tags.Present {
+		values["tags"] = db.NewJSON(models.CleanTags(f.Tags.Value))
+	}
 	if f.Title.Present {
 		values["title"], values["title_custom"] = f.Title.Value, true
 	}
 	if f.Notes.Present {
-		values["notes"] = nil
-		if f.Notes.Value != "" {
-			values["notes"] = f.Notes.Value
-		}
+		values["notes"] = f.Notes.Value
 	}
 	if len(values) > 0 {
 		if _, err := model.Query[models.Item]().WhereEq("id", item.ID).Update(r, values); err != nil {
@@ -337,7 +381,9 @@ func ItemProps(item models.Item) map[string]any {
 	}
 	return map[string]any{
 		"id": item.ID, "title": item.Title, "description": item.Description,
-		"notes": item.Notes, "type": item.Type, "url": item.URL,
+		"category": item.Category, "tags": models.CleanTags(item.Tags.V),
+		"extension": item.Extension(),
+		"notes":     item.Notes, "type": item.Type, "url": item.URL,
 		"source": item.Source(), "created_at": item.CreatedAt,
 		"href": item.Href(), "file_url": item.FileURL(), "preview_url": preview,
 		"previewable": item.Previewable(), "has_file": item.Path != nil,
@@ -345,4 +391,46 @@ func ItemProps(item models.Item) map[string]any {
 		"original_name": item.OriginalName, "readable_size": item.ReadableSize(),
 		"processing": item.Processing, "preview_error": item.PreviewError,
 	}
+}
+
+type CategoryOption struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+type LabelOptions struct {
+	Categories []CategoryOption `json:"categories"`
+	Tags       []string         `json:"tags"`
+}
+
+func Labels(ctx context.Context, userID int64) (LabelOptions, error) {
+	rows, err := db.Table("items").WhereEq("user_id", userID).Select("category", "tags").Get[struct {
+		Category *string
+		Tags     db.JSON[[]string]
+	}](ctx)
+	result := LabelOptions{Categories: []CategoryOption{}, Tags: []string{}}
+	if err != nil {
+		return result, err
+	}
+	categories := map[string]string{}
+	tags := map[string]bool{}
+	for _, row := range rows {
+		if category := models.CleanCategory(row.Category); category != nil {
+			key := *models.CategoryKey(category)
+			if _, exists := categories[key]; !exists {
+				categories[key] = *category
+			}
+		}
+		for _, tag := range row.Tags.V {
+			tags[tag] = true
+		}
+	}
+	for key, label := range categories {
+		result.Categories = append(result.Categories, CategoryOption{Value: key, Label: label})
+	}
+	slices.SortFunc(result.Categories, func(a, b CategoryOption) int { return strings.Compare(a.Value, b.Value) })
+	for tag := range tags {
+		result.Tags = append(result.Tags, tag)
+	}
+	slices.Sort(result.Tags)
+	return result, nil
 }
