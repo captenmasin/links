@@ -1,3 +1,3 @@
 package jobs
 
-var All = []any{ProcessItem{}, ImportLibrary{}}
+var All = []any{ProcessItem{}, OrganiseItem{}, ImportLibrary{}}

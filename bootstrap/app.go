@@ -26,6 +26,7 @@ import (
 
 func Options() laravel.Options {
 	return laravel.Options{
+		Errors: web.Errors{DontFlash: []string{"api_key"}},
 		LogHandler: func(next slog.Handler, env *config.Env) (slog.Handler, error) {
 			return support.PrivateLogs{Next: next}, nil
 		},

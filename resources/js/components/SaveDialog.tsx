@@ -4,9 +4,27 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { announce, deviceReady, deviceStore, requestJSON, shareStore, uploadFile } from '../device';
 import Icon from './Icon';
 import OrganisationFields, { splitTags, type LabelOptions } from './OrganisationFields';
+import '../../css/save-dialog.css';
 const ACCEPT =
     '.jpg,.jpeg,.png,.gif,.webp,.avif,.heic,.mp4,.mov,.webm,.m4v,.ogv,.mp3,.m4a,.wav,.ogg,.pdf,.txt,.md,.csv,.json,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.epub';
 type Incoming = { id: string; title: string; text: string; url: string; files: File[] };
+
+function FilePreview({ file }: { file: File }) {
+    const [preview, setPreview] = useState('');
+    useEffect(() => {
+        if (!file.type.startsWith('image/')) return;
+        const url = URL.createObjectURL(file);
+        setPreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [file]);
+    return (
+        <span className="save-file-preview">
+            <Icon name="file" />
+            {preview && <img src={preview} alt="" onError={() => setPreview('')} />}
+        </span>
+    );
+}
+
 export default function SaveDialog({
     dialog,
     labels,
@@ -20,10 +38,30 @@ export default function SaveDialog({
     const [error, setError] = useState('');
     const [progress, setProgress] = useState(0);
     const [progressLabel, setProgressLabel] = useState('');
+    const [dragging, setDragging] = useState(false);
     const controller = useRef<AbortController | null>(null);
     const pendingShare = useRef<string | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
     const startedShare = useRef(false);
+    const details = useRef<HTMLDetailsElement>(null);
+    const itemCount = files.length + Number(!!form.data.url.trim());
+    function selectFiles(incoming: File[]) {
+        const selected = [...files, ...incoming].filter(
+            (file, index, all) =>
+                all.findIndex(
+                    (other) =>
+                        other.name === file.name &&
+                        other.size === file.size &&
+                        other.lastModified === file.lastModified,
+                ) === index,
+        );
+        if (selected.length > 10 || selected.some((file) => !file.size || file.size > 150 * 1048576)) {
+            setError('Choose up to 10 files, between 1 byte and 150 MB each.');
+            return;
+        }
+        setError('');
+        setFiles(selected);
+    }
     async function save(data: typeof form.data, selected: File[]) {
         if (controller.current) return;
         setError('');
@@ -97,6 +135,7 @@ export default function SaveDialog({
             }
             form.reset();
             setFiles([]);
+            if (details.current) details.current.open = false;
             if (fileInput.current) fileInput.current.value = '';
             controller.current = null;
             dialog.current?.close();
@@ -184,7 +223,16 @@ export default function SaveDialog({
         };
     }, []);
     return (
-        <Dialog ref={dialog} id="save-dialog" aria-labelledby="save-title" onClose={() => controller.current?.abort()}>
+        <Dialog
+            ref={dialog}
+            id="save-dialog"
+            className="save-dialog"
+            aria-labelledby="save-title"
+            onClose={() => {
+                controller.current?.abort();
+                setDragging(false);
+            }}
+        >
             <div className="dialog-heading">
                 <h1 id="save-title">Save to Stash</h1>
                 <button className="icon-button" aria-label="Close" onClick={() => dialog.current?.close()}>
@@ -199,92 +247,157 @@ export default function SaveDialog({
                     void save(form.data, files);
                 }}
             >
-                <label htmlFor="save-url">Link</label>
-                <input
-                    type="url"
-                    name="url"
-                    id="save-url"
-                    placeholder="https://"
-                    maxLength={8192}
-                    autoFocus
-                    value={form.data.url}
-                    onChange={(event) => form.setData('url', event.target.value)}
-                    disabled={busy}
-                />
-                <div className="or-divider">
-                    <span>or upload files</span>
+                <label htmlFor="save-url">Paste a link</label>
+                <div className="save-link-input">
+                    <Icon name="link" />
+                    <input
+                        type="url"
+                        name="url"
+                        id="save-url"
+                        placeholder="https://example.com"
+                        maxLength={8192}
+                        autoFocus
+                        ref={(input) => {
+                            if (input) input.autofocus = true;
+                        }}
+                        value={form.data.url}
+                        onChange={(event) => form.setData('url', event.target.value)}
+                        disabled={busy}
+                    />
                 </div>
-                <label
-                    htmlFor="save-files"
-                    className="upload-zone"
+                <button
+                    type="button"
+                    className={`save-upload${dragging ? ' is-dragging' : ''}`}
                     id="upload-zone"
-                    onDragOver={(event) => event.preventDefault()}
+                    disabled={busy}
+                    onClick={() => fileInput.current?.click()}
+                    onDragOver={(event) => {
+                        event.preventDefault();
+                        if (!busy) setDragging(true);
+                    }}
+                    onDragLeave={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+                    }}
                     onDrop={(event) => {
                         event.preventDefault();
-                        if (!busy) setFiles(Array.from(event.dataTransfer.files));
+                        setDragging(false);
+                        if (!busy) selectFiles(Array.from(event.dataTransfer.files));
                     }}
                 >
                     <Icon name="upload" />
-                    <strong>Choose files or drop them here</strong>
-                    <span>Images, videos, documents · Up to 150 MB each</span>
-                    <input
-                        ref={fileInput}
-                        type="file"
-                        name="files[]"
-                        id="save-files"
-                        multiple
-                        accept={ACCEPT}
-                        disabled={busy}
-                        onChange={(event) => setFiles(Array.from(event.target.files || []))}
-                    />
-                </label>
-                <p id="file-selection" className="field-hint" role="status">
-                    {files.map((file) => `${file.name} (${(file.size / 1048576).toFixed(1)} MB)`).join(' · ')}
-                </p>
-                <label htmlFor="save-name">
-                    Title <span className="optional">(optional)</span>
-                </label>
+                    <span className="save-upload-copy">
+                        <strong>
+                            Choose files <span>or drop here</span>
+                        </strong>
+                        <small>Up to 10 files · 150 MB each</small>
+                    </span>
+                    <Icon name="plus" />
+                </button>
                 <input
-                    type="text"
-                    name="title"
-                    id="save-name"
-                    placeholder="Give it a name"
-                    maxLength={255}
-                    value={form.data.title}
-                    onChange={(event) => form.setData('title', event.target.value)}
+                    ref={fileInput}
+                    type="file"
+                    name="files[]"
+                    id="save-files"
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-label="Choose files"
+                    multiple
+                    accept={ACCEPT}
                     disabled={busy}
+                    onChange={(event) => {
+                        selectFiles(Array.from(event.target.files || []));
+                        event.target.value = '';
+                    }}
                 />
-                <label htmlFor="save-notes">
-                    Notes <span className="optional">(optional)</span>
-                </label>
-                <textarea
-                    name="notes"
-                    id="save-notes"
-                    placeholder="What do you want to remember?"
-                    maxLength={10000}
-                    rows={3}
-                    value={form.data.notes}
-                    onChange={(event) => form.setData('notes', event.target.value)}
-                    disabled={busy}
-                />
-                <details className="save-organisation">
-                    <summary>Category and tags</summary>
-                    <OrganisationFields
-                        prefix="save"
-                        category={form.data.category}
-                        tags={form.data.tags}
-                        categories={labels.categories}
-                        disabled={busy}
-                        onChange={(field, value) => form.setData(field, value)}
-                    />
+                {files.length > 0 && (
+                    <ul id="file-selection" className="save-files" aria-label="Selected files" aria-live="polite">
+                        {files.map((file, index) => (
+                            <li key={`${file.name}-${file.size}-${file.lastModified}`}>
+                                <FilePreview file={file} />
+                                <span className="save-file-copy">
+                                    <strong>{file.name}</strong>
+                                    <small>
+                                        {file.size < 1048576
+                                            ? `${Math.max(1, Math.round(file.size / 1024))} KB`
+                                            : `${(file.size / 1048576).toFixed(1)} MB`}
+                                    </small>
+                                </span>
+                                <button
+                                    type="button"
+                                    className="icon-button"
+                                    aria-label={`Remove ${file.name}`}
+                                    disabled={busy}
+                                    onClick={() => {
+                                        setFiles(files.filter((_, position) => position !== index));
+                                        setError('');
+                                    }}
+                                >
+                                    <Icon name="close" />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <details ref={details} className="save-details">
+                    <summary>
+                        Add details <span>Title, notes, category &amp; tags</span>
+                    </summary>
+                    <div className="save-details-content">
+                        <label htmlFor="save-name">
+                            Title <span className="optional">(optional)</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="title"
+                            id="save-name"
+                            placeholder="Use the original title"
+                            maxLength={255}
+                            value={form.data.title}
+                            onChange={(event) => form.setData('title', event.target.value)}
+                            disabled={busy}
+                        />
+                        <label htmlFor="save-notes">
+                            Notes <span className="optional">(optional)</span>
+                        </label>
+                        <textarea
+                            name="notes"
+                            id="save-notes"
+                            placeholder="Add a note…"
+                            maxLength={10000}
+                            rows={3}
+                            value={form.data.notes}
+                            onChange={(event) => form.setData('notes', event.target.value)}
+                            disabled={busy}
+                        />
+                        <OrganisationFields
+                            prefix="save"
+                            category={form.data.category}
+                            tags={form.data.tags}
+                            categories={labels.categories}
+                            disabled={busy}
+                            onChange={(field, value) => form.setData(field, value)}
+                        />
+                    </div>
                 </details>
+                <p id="save-error" className="form-errors" role="alert" hidden={!error}>
+                    {error}
+                </p>
                 <div className="dialog-actions">
-                    <button type="button" className="button secondary" onClick={() => dialog.current?.close()}>
+                    {itemCount > 1 && <span className="save-count">{itemCount} items</span>}
+                    <button type="button" className="button save-cancel" onClick={() => dialog.current?.close()}>
                         Cancel
                     </button>
                     <button className="button primary" id="save-submit" disabled={busy}>
                         <Icon name="plus" />
-                        {busy ? 'Saving…' : error ? (files.length ? 'Retry upload' : 'Retry save') : 'Save item'}
+                        {busy
+                            ? 'Saving…'
+                            : error
+                              ? files.length
+                                  ? 'Retry upload'
+                                  : 'Retry save'
+                              : itemCount > 1
+                                ? `Save ${itemCount} items`
+                                : 'Save item'}
                     </button>
                 </div>
                 <div className="transfer-progress" id="save-progress" hidden={!busy || !files.length}>
@@ -301,9 +414,6 @@ export default function SaveDialog({
                         Cancel upload
                     </button>
                 </div>
-                <p id="save-error" className="form-errors" role="alert" hidden={!error}>
-                    {error}
-                </p>
             </form>
         </Dialog>
     );

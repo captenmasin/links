@@ -47,4 +47,5 @@ export type Item = {
     readable_size: string;
     processing: boolean;
     preview_error: string | null;
+    ai_error?: string | null;
 };

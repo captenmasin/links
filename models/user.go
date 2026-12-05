@@ -7,19 +7,23 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/crypt"
 	"go.laravel.com/mail"
 )
 
 type User struct {
-	ID              int64      `json:"id"`
-	Name            string     `json:"name"`
-	Email           string     `json:"email"`
-	EmailVerifiedAt *time.Time `json:"email_verified_at"`
-	Password        string     `json:"-"`
-	RememberToken   *string    `json:"-"`
-	Avatar          *[]byte    `json:"-"`
-	CreatedAt       time.Time  `json:"created_at"`
-	UpdatedAt       time.Time  `json:"updated_at"`
+	AIAPIKey        *crypt.Encrypted[string] `json:"-" db:"ai_api_key"`
+	AIModel         string                   `json:"-" db:"ai_model,default"`
+	AIEnabled       bool                     `json:"-" db:"ai_enabled,default"`
+	ID              int64                    `json:"id"`
+	Name            string                   `json:"name"`
+	Email           string                   `json:"email"`
+	EmailVerifiedAt *time.Time               `json:"email_verified_at"`
+	Password        string                   `json:"-"`
+	RememberToken   *string                  `json:"-"`
+	Avatar          *[]byte                  `json:"-"`
+	CreatedAt       time.Time                `json:"created_at"`
+	UpdatedAt       time.Time                `json:"updated_at"`
 }
 
 func CurrentUser(ctx context.Context) *User {

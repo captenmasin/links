@@ -1,11 +1,22 @@
-import { Form, Link } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { Form, Link, router } from '@inertiajs/react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from '../components/Icon';
 import SaveDialog from '../components/SaveDialog';
 import MediaViewer, { type Viewable } from '../components/MediaViewer';
 import { type LabelOptions } from '../components/OrganisationFields';
 import { groupBySavedDate } from '../date-groups';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
+import {
+    Combobox,
+    ComboboxContent,
+    ComboboxEmpty,
+    ComboboxInput,
+    ComboboxItem,
+    ComboboxList,
+    ComboboxTrigger,
+    ComboboxValue,
+} from '../components/ui/combobox';
 
 type Item = Viewable & {
     description: string | null;
@@ -37,6 +48,17 @@ export default function Library({ library, search, category = '', tag = '' }: Pr
     const labels = library.labels || { categories: [], tags: [] };
     const items = library.items.map((item) => ({ ...item, tags: item.tags || [] }));
     const dialog = useRef<HTMLDialogElement>(null);
+    const searchForm = useRef<ComponentRef<typeof Form>>(null);
+    function applyFilter(field: 'category' | 'tag', value: string | null) {
+        router.get(
+            '/',
+            { ...searchForm.current?.getData(), [field]: value ?? '' },
+            {
+                preserveState: true,
+                preserveScroll: true,
+            },
+        );
+    }
     const [preview, setPreview] = useState<Item | null>(null);
     const [actions, setActions] = useState<HTMLElement | null>(null);
     useEffect(() => setActions(document.getElementById('library-actions')), []);
@@ -58,7 +80,8 @@ export default function Library({ library, search, category = '', tag = '' }: Pr
                 <h1 className="library-title">Your library</h1>
                 <search className="search-container">
                     <Form
-                        key={JSON.stringify([search, category, tag])}
+                        ref={searchForm}
+                        key={search}
                         action="/"
                         method="get"
                         id="library-search-form"
@@ -89,31 +112,63 @@ export default function Library({ library, search, category = '', tag = '' }: Pr
                                     <label htmlFor="category-filter" className="sr-only">
                                         Filter by category
                                     </label>
-                                    <select id="category-filter" name="category" defaultValue={category}>
-                                        <option value="">All categories</option>
-                                        {labels.categories.map((option) => (
-                                            <option value={option.value} key={option.value}>
-                                                {option.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <Select
+                                        name="category"
+                                        value={category}
+                                        items={[{ value: '', label: 'All categories' }, ...labels.categories]}
+                                        onValueChange={(value) => applyFilter('category', value)}
+                                    >
+                                        <SelectTrigger id="category-filter">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All categories</SelectItem>
+                                            {labels.categories.map((option) => (
+                                                <SelectItem value={option.value} key={option.value}>
+                                                    {option.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                                 <div>
                                     <label htmlFor="tag-filter" className="sr-only">
                                         Filter by tag
                                     </label>
-                                    <select id="tag-filter" name="tag" defaultValue={tag}>
-                                        <option value="">All tags</option>
-                                        {labels.tags.map((value) => (
-                                            <option value={value} key={value}>
-                                                #{value}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <Combobox
+                                        name="tag"
+                                        value={tag}
+                                        items={['', ...labels.tags]}
+                                        itemToStringLabel={(value) => (value ? `#${value}` : 'All tags')}
+                                        autoHighlight
+                                        onValueChange={(value) => applyFilter('tag', value)}
+                                    >
+                                        <ComboboxTrigger id="tag-filter">
+                                            <ComboboxValue />
+                                        </ComboboxTrigger>
+                                        <ComboboxContent aria-label="Filter by tag">
+                                            <div className="combobox-search">
+                                                <Icon name="search" />
+                                                <ComboboxInput
+                                                    type="search"
+                                                    aria-label="Search tags"
+                                                    placeholder="Search tags"
+                                                    autoCapitalize="none"
+                                                    autoCorrect="off"
+                                                    spellCheck={false}
+                                                />
+                                            </div>
+                                            <ComboboxEmpty className="combobox-empty">No tags found</ComboboxEmpty>
+                                            <ComboboxList className="combobox-list">
+                                                {(value: string) => (
+                                                    <ComboboxItem value={value} key={value}>
+                                                        {value ? `#${value}` : 'All tags'}
+                                                    </ComboboxItem>
+                                                )}
+                                            </ComboboxList>
+                                        </ComboboxContent>
+                                    </Combobox>
                                 </div>
-                                <button className="button secondary" type="submit">
-                                    Filter
-                                </button>
                                 {(category || tag) && (
                                     <Link className="text-link" href={searchURL(search)}>
                                         Clear filters

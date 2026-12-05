@@ -330,10 +330,12 @@ func Update(r *web.Request) *web.Response {
 	}
 	values := db.Values{}
 	if f.Category.Present {
+		values["labels_edited"] = true
 		category := models.CleanCategory(f.Category.Value)
 		values["category"], values["category_key"] = category, models.CategoryKey(category)
 	}
 	if f.Tags.Present {
+		values["labels_edited"] = true
 		values["tags"] = db.NewJSON(models.CleanTags(f.Tags.Value))
 	}
 	if f.Title.Present {
@@ -380,7 +382,8 @@ func ItemProps(item models.Item) map[string]any {
 		preview = item.PreviewURL()
 	}
 	return map[string]any{
-		"id": item.ID, "title": item.Title, "description": item.Description,
+		"ai_error": item.AIError,
+		"id":       item.ID, "title": item.Title, "description": item.Description,
 		"category": item.Category, "tags": models.CleanTags(item.Tags.V),
 		"extension": item.Extension(),
 		"notes":     item.Notes, "type": item.Type, "url": item.URL,

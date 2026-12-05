@@ -26,12 +26,34 @@ func (j ProcessItem) Handle(ctx context.Context) error {
 		return err
 	}
 	if !item.Processing {
-		return nil
+		return queueOrganisation(ctx, item)
 	}
-	return actions.ProcessItem(ctx, item)
+	if err := actions.ProcessItem(ctx, item); err != nil {
+		return err
+	}
+	return queueOrganisation(ctx, item)
 }
 
 func (j ProcessItem) Failed(ctx context.Context, cause error) error {
 	_, err := model.Query[models.Item]().WhereEq("id", j.ItemID).Update(ctx, db.Values{"processing": false, "preview_error": "Preview unavailable. You can try again."})
+	if err == nil {
+		item, findErr := model.Find[models.Item](ctx, j.ItemID)
+		if db.IsNotFound(findErr) {
+			return nil
+		}
+		if findErr != nil {
+			return findErr
+		}
+		err = queueOrganisation(ctx, item)
+	}
+	return err
+}
+
+func queueOrganisation(ctx context.Context, item models.Item) error {
+	enabled, err := model.Query[models.User]().WhereEq("id", item.UserID).WhereEq("ai_enabled", true).WhereNotNull("ai_api_key").Exists(ctx)
+	if err != nil || !enabled {
+		return err
+	}
+	_, err = queue.OnConnection("database").Dispatch(ctx, OrganiseItem{ItemID: item.ID})
 	return err
 }

@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
     lint: {
         ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
@@ -22,7 +22,7 @@ export default defineConfig({
             refresh: false,
             detectTls: 'links.test',
         }),
-        inertia(),
+        inertia({ ssr: command === 'serve' ? false : undefined }),
         react(),
         tailwindcss(),
         wgslVitePlugin(),
@@ -31,4 +31,4 @@ export default defineConfig({
         host: 'links.test',
         watch: { ignored: ['**/storage/**'] },
     },
-});
+}));

@@ -6,7 +6,6 @@
 /bootstrap/ssr
 .env
 /storage/framework/air
-/storage/framework/air-queue
 
 /storage/database.sqlite*
 /storage/app/private/*

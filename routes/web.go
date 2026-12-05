@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"app/handlers/aisettings"
 	"app/handlers/avatars"
 	"app/handlers/completeduploads"
 	"app/handlers/downloads"
@@ -43,8 +44,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 	signed.Get("/downloads", downloads.Index)
 	signed.Get("/library/events", libraryevents.Index)
 	signed.Get("/settings", settings.Show)
+	signed.Patch("/settings/ai", aisettings.Update).Middleware(middleware.ThrottlePerMinute(10))
+	signed.Delete("/settings/ai", aisettings.Destroy)
 	signed.Get("/settings/avatar", avatars.Show)
-	signed.Post("/settings/avatar", avatars.Store).Limits(web.Limits{Uploads: 3 << 20, Files: 1}).Middleware(middleware.ThrottlePerMinute(10))
+	signed.Post("/settings/avatar", avatars.Store).Limits(web.Limits{Uploads: 11 << 20, Files: 1}).Middleware(middleware.ThrottlePerMinute(10))
 	signed.Delete("/settings/avatar", avatars.Destroy)
 	signed.Get("/settings/export", exports.Show).Middleware(middleware.ThrottlePerMinute(5))
 	signed.Post("/settings/imports", imports.Store).Limits(web.Limits{Uploads: 1512 << 20, Files: 1}).Middleware(middleware.ThrottlePerMinute(3))

@@ -5,8 +5,9 @@ import Icon from '../components/Icon';
 import SignOut from '../components/SignOut';
 import Avatar from '../components/Avatar';
 import FormErrors from '../components/FormErrors';
+import AISettings, { type AIConfiguration } from '../components/AISettings';
 type Import = { id: number; status: string; error: string | null; imported: number; skipped: number };
-export default function Settings({ imports }: { imports: Import[] }) {
+export default function Settings({ imports, ai }: { imports: Import[]; ai: AIConfiguration }) {
     const { user } = usePage<Shared>().props;
     const [busy, setBusy] = useState(false);
     const [progress, setProgress] = useState(0);
@@ -84,7 +85,7 @@ export default function Settings({ imports }: { imports: Import[] }) {
                             <Avatar user={user} className="settings-avatar" />
                             <div className="profile-controls">
                                 <h3>Profile photo</h3>
-                                <p className="settings-description">JPEG, PNG, GIF or WebP. Up to 2 MB.</p>
+                                <p className="settings-description">JPEG, PNG, GIF or WebP. Up to 10 MB.</p>
                                 <Form
                                     action="/settings/avatar"
                                     method="post"
@@ -106,7 +107,7 @@ export default function Settings({ imports }: { imports: Import[] }) {
                                                 aria-describedby="avatar-hint"
                                             />
                                             <span id="avatar-hint" className="sr-only">
-                                                JPEG, PNG, GIF or WebP. Up to 2 MB.
+                                                JPEG, PNG, GIF or WebP. Up to 10 MB.
                                             </span>
                                             <button type="submit" className="button primary">
                                                 {processing ? 'Saving…' : 'Save photo'}
@@ -134,6 +135,7 @@ export default function Settings({ imports }: { imports: Import[] }) {
                     </div>
                 </div>
             </section>
+            <AISettings ai={ai} key={`${ai.enabled}-${ai.has_key}-${ai.model}`} />
             <section className="settings-section" aria-labelledby="library-heading">
                 <h2 id="library-heading">Library</h2>
                 <div className="settings-section-body">

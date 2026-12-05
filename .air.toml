@@ -1,15 +1,18 @@
 tmp_dir = "storage/framework/air"
 
 [build]
-include_ext = ["go"]
+cmd = "go build -o ./storage/framework/air/main ."
+entrypoint = ["./storage/framework/air/main", "serve", "--host", "127.0.0.1", "--port", "8020"]
+include_ext = ["go", "html"]
 include_file = ["go.mod", "go.sum", ".env"]
-exclude_dir = ["bootstrap/ssr", "node_modules", "public", "resources", "storage"]
+exclude_dir = ["bootstrap/ssr", "node_modules", "public", "storage"]
 delay = 300
+stop_on_error = true
 send_interrupt = true
 kill_delay = "20s"
 
 [log]
-main_only = true
+main_only = false
 
 [misc]
 clean_on_exit = true

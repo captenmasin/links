@@ -1,6 +1,6 @@
 import Dialog from '../components/Dialog';
 import { Form, Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { deviceStore, removeDownload, type Item as SavedItem, type Shared } from '../device';
 import FormErrors from '../components/FormErrors';
 import Icon from '../components/Icon';
@@ -18,9 +18,17 @@ export default function Item({
     const dialog = useRef<HTMLDialogElement>(null);
     const title = useRef<HTMLInputElement>(null);
     const dirty = useRef(false);
+    const [category, setCategory] = useState(item.category || '');
+    const [tags, setTags] = useState((item.tags || []).join(', '));
     useEffect(() => {
         if (!dirty.current && title.current) title.current.value = item.title;
     }, [item.title]);
+    useEffect(() => {
+        if (!dirty.current) {
+            setCategory(item.category || '');
+            setTags((item.tags || []).join(', '));
+        }
+    }, [item.category, item.tags]);
     return (
         <>
             <Link href="/" className="back-link">
@@ -78,6 +86,11 @@ export default function Item({
             {item.preview_error && (
                 <p id="preview-failure" className="form-errors" role="status">
                     {item.preview_error}
+                </p>
+            )}
+            {item.ai_error && (
+                <p className="form-errors" role="status">
+                    {item.ai_error} <Link href="/settings">AI settings</Link>
                 </p>
             )}
             <div className="item-content">
@@ -154,9 +167,14 @@ export default function Item({
                             />
                             <OrganisationFields
                                 prefix="item"
-                                category={item.category || ''}
-                                tags={(item.tags || []).join(', ')}
+                                category={category}
+                                tags={tags}
                                 categories={labels.categories}
+                                onChange={(field, value) => {
+                                    dirty.current = true;
+                                    if (field === 'category') setCategory(value);
+                                    else setTags(value);
+                                }}
                                 onInput={() => {
                                     dirty.current = true;
                                 }}

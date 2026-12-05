@@ -2,22 +2,22 @@
 
 A read-later PWA built on the official Laravel Go framework (`go.laravel.com v0.2.0`, Go 1.27). It uses Inertia 3 and React for all application pages, alongside Laravel Go's session authentication, validated input, models, migrations, private storage, queued processing, and feature-test helpers.
 
-The interface is black and white with a Journal layout, locally hosted Space Grotesk headings and DM Sans body text, and Phosphor SVGs. Build the frontend with `npm run build`; this also generates the cached Inertia offline shell.
+The interface is black and white with a Journal layout, locally hosted Space Grotesk headings and DM Sans body text, and Phosphor SVGs. Build the frontend with `pnpm run build`; this also generates the cached Inertia offline shell.
 
 ## Run locally
 
 ```sh
 brew install ffmpeg poppler # macOS; Linux: install ffmpeg and poppler-utils
 go mod download
-npm ci
-npm run build
+pnpm install --frozen-lockfile
+pnpm run build
 cp .env.example .env
 laravel key:generate
 laravel migrate
-laravel serve --host 127.0.0.1 --port 8020
+pnpm dev
 ```
 
-The existing local installation is served at https://links.test through Herd's HTTPS proxy to the Go process on port 8020. Run the serve command above from this directory if the Go process is stopped.
+The existing local installation is served at https://links.test through Herd's HTTPS proxy to the Go process on port 8020. Run `pnpm dev` from this directory (or start `pnpm:dev` in Solo). It starts Air on `127.0.0.1:8020` and Vite with frontend hot reloading. Air rebuilds and restarts the Go server when `.go` files, embedded HTML views, `go.mod`, `go.sum`, or `.env` change. Build errors stop the old server and appear in the terminal. The Go server also runs the queue workers; no separate worker process is needed. Stop development with Ctrl+C. To run only the Go watcher, use `pnpm dev:server`.
 
 The current `.env` uses SQLite at `storage/database.sqlite`. Set `APP_URL` to the site's URL. A new checkout needs a generated `APP_KEY`; preserve the existing key when restarting or deploying the same app.
 
@@ -68,7 +68,7 @@ TZ=Europe/London node --experimental-strip-types --test tests/frontend/date-grou
 
 ## Deployment
 
-Build frontend assets with `npm ci && npm run build`, then build with `go build -o app .`, use HTTPS, set `APP_ENV=production` and `APP_DEBUG=false`, configure `APP_URL`, and run `./app migrate --force` before starting `./app serve`. Persist and back up the database and `storage/app/private`.
+Build frontend assets with `pnpm install --frozen-lockfile && pnpm run build`, then build with `go build -o app .`, use HTTPS, set `APP_ENV=production` and `APP_DEBUG=false`, configure `APP_URL`, and run `./app migrate --force` before starting `./app serve`. Persist and back up the database and `storage/app/private`.
 
 Email verification is not enabled.
 

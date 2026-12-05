@@ -12,5 +12,8 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("Settings", inertia.Props{"title": "Settings", "imports": imports}).WithHeader("Cache-Control", "private, no-store")
+	user := models.CurrentUser(r)
+	return inertia.Render("Settings", inertia.Props{"title": "Settings", "imports": imports, "ai": map[string]any{
+		"enabled": user.AIEnabled, "has_key": user.AIAPIKey != nil, "model": user.AIModel,
+	}}).WithHeader("Cache-Control", "private, no-store")
 }

@@ -15,7 +15,7 @@ type Input struct {
 }
 
 func (f *Input) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Avatar, rule.Required, rule.Image, rule.Max(2048)))
+	return validation.For(f, rule.Field(&f.Avatar, rule.Required, rule.Image, rule.Max(10240)))
 }
 
 func Store(r *web.Request) *web.Response {

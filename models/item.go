@@ -10,6 +10,9 @@ import (
 )
 
 type Item struct {
+	AIOrganised  bool              `json:"-" db:"ai_organised,default"`
+	LabelsEdited bool              `json:"-" db:",default"`
+	AIError      *string           `json:"ai_error" db:"ai_error"`
 	Category     *string           `json:"category"`
 	CategoryKey  *string           `json:"-"`
 	Tags         db.JSON[[]string] `json:"tags" db:",default"`

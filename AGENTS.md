@@ -22,13 +22,15 @@ User preferences: never create branches beginning with `codex/`; run only tests 
 
 ## Commands
 
+- Install frontend dependencies: `pnpm install --frozen-lockfile`
+- Start development: `pnpm dev` (Go auto-rebuild on port 8020 and Vite hot reloading); use this instead of starting a standalone `./app serve` during development.
 - Run only relevant tests, e.g. `go test ./tests/feature -run TestLibrary`. Do not run the full suite unless the user asks.
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `go run . <command>` if the `laravel` CLI is not installed
 - Vet Go: `go vet ./...`
 - Format Go: `gofmt -w .`
-- Typecheck frontend: `npm run types:check`
-- Lint/format frontend: `npm run check` / `npm run check:fix`
-- Build the Inertia list assets: `npm run build` (or `npm run build:ssr` for SSR)
+- Typecheck frontend: `pnpm run types:check`
+- Lint/format frontend: `pnpm run check` / `pnpm run check:fix`
+- Build the Inertia list assets: `pnpm run build` (or `pnpm run build:ssr` for SSR)
 
 ## Conventions
 

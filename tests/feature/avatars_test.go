@@ -50,6 +50,24 @@ func TestAvatarUploadReplacementAndRemoval(t *testing.T) {
 	c.Get("/settings").AssertInertia("Settings").AssertProp("user.avatar_url", "")
 }
 
+func TestAvatarUploadSizeLimit(t *testing.T) {
+	c := tests.New(t)
+	user := c.Create(factories.User)
+	c = c.ActingAs(&user)
+	file := webtest.FakeImage("avatar", "photo.png", 64, 64)
+	file.Content = append(file.Content, make([]byte, (10<<20)-len(file.Content))...)
+	c.Upload("/settings/avatar", nil, file).AssertRedirect("/settings")
+	saved, err := model.Find[models.User](c.Context(), user.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Avatar == nil {
+		t.Fatal("10 MB profile photo was not saved")
+	}
+	file.Content = append(file.Content, 0)
+	c.Upload("/settings/avatar", nil, file).AssertInvalid("avatar")
+}
+
 func TestAvatarBelongsOnlyToTheSignedInAccount(t *testing.T) {
 	c := tests.New(t)
 	c.Post("/register", url.Values{"name": {"Owner"}, "email": {"owner@example.test"}, "password": {"long-password"}, "password_confirmation": {"long-password"}}).AssertRedirect("/")
@@ -75,7 +93,6 @@ func TestAvatarUploadsRejectInvalidFilesAndRequireAuthentication(t *testing.T) {
 	for _, file := range []webtest.File{
 		{Field: "avatar", Name: "renamed.png", Content: []byte("not an image")},
 		{Field: "avatar", Name: "image.svg", Content: []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`)},
-		webtest.FakeFile("avatar", "too-large.jpg", 2049),
 	} {
 		c.Upload("/settings/avatar", nil, file).AssertInvalid("avatar")
 	}
