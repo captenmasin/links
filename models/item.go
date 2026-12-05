@@ -1,0 +1,86 @@
+package models
+
+import (
+	"fmt"
+	"net/url"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+type Item struct {
+	SiteName     *string   `json:"site_name"`
+	ArticleText  *string   `json:"-"`
+	URLKey       *string   `json:"-"`
+	ContentHash  *string   `json:"-"`
+	TitleCustom  bool      `json:"-"`
+	Processing   bool      `json:"processing"`
+	Description  *string   `json:"description"`
+	PreviewPath  *string   `json:"-"`
+	PreviewMime  *string   `json:"-"`
+	ID           int64     `json:"id"`
+	UserID       int64     `json:"user_id"`
+	Title        string    `json:"title"`
+	URL          *string   `json:"url"`
+	Notes        *string   `json:"notes"`
+	Type         string    `json:"type"`
+	Path         *string   `json:"-"`
+	Mime         *string   `json:"mime"`
+	OriginalName *string   `json:"original_name"`
+	Size         *int64    `json:"size"`
+	Favorite     bool      `json:"favorite"`
+	Archived     bool      `json:"archived"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+func (i Item) Domain() string {
+	if i.URL != nil {
+		if u, err := url.Parse(*i.URL); err == nil {
+			return strings.TrimPrefix(u.Hostname(), "www.")
+		}
+	}
+	return "Your upload"
+}
+func (i Item) Initial() string {
+	for _, c := range i.Domain() {
+		return strings.ToUpper(string(c))
+	}
+	return "L"
+}
+func (i Item) ReadableSize() string {
+	if i.Size == nil {
+		return ""
+	}
+	if *i.Size >= 1048576 {
+		return fmt.Sprintf("%.1f MB", float64(*i.Size)/1048576)
+	}
+	return fmt.Sprintf("%d KB", max(1, (*i.Size+1023)/1024))
+}
+func (i Item) Previewable() bool {
+	if i.Mime == nil {
+		return false
+	}
+	switch *i.Mime {
+	case "image/jpeg", "image/png", "image/gif", "image/webp", "image/avif", "video/mp4", "video/webm", "video/ogg":
+		return true
+	}
+	return false
+}
+func (i Item) Extension() string {
+	if i.OriginalName == nil {
+		return "FILE"
+	}
+	return strings.ToUpper(strings.TrimPrefix(filepath.Ext(*i.OriginalName), "."))
+}
+func (i Item) Href() string    { return fmt.Sprintf("/items/%d", i.ID) }
+func (i Item) FileURL() string { return i.Href() + "/file" }
+
+func (i Item) PreviewURL() string { return i.Href() + "/preview" }
+
+func (i Item) Source() string {
+	if i.SiteName != nil && *i.SiteName != "" {
+		return *i.SiteName
+	}
+	return i.Domain()
+}

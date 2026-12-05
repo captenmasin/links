@@ -1,0 +1,43 @@
+import { shareStore } from './assets/share-store.js';
+
+const CACHE = 'later-shell-v8';
+const SHELL = ['/offline.html', '/assets/offline.js', '/assets/app.css?v=8', '/assets/share-store.js', '/icon.svg?v=8', '/fonts/InterVariable.woff2'];
+self.addEventListener('install', (event) => {
+    event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (event) => {
+    event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith('later-shell-') && key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+});
+
+async function receiveShare(request) {
+    try {
+        const data = await request.formData();
+        const files = data.getAll('files').filter((file) => file instanceof File && file.size > 0);
+        if (files.length > 10 || files.some((file) => file.size > 150 * 1048576) || files.reduce((size, file) => size + file.size, 0) > 300 * 1048576) {
+            return Response.redirect(new URL('/?share-error=too-large', self.location.origin), 303);
+        }
+        const id = crypto.randomUUID();
+        await shareStore('put', { id, title: String(data.get('title') || '').slice(0, 255), text: String(data.get('text') || '').slice(0, 10000), url: String(data.get('url') || '').slice(0, 8192), files });
+        return Response.redirect(new URL('/?share=' + id, self.location.origin), 303);
+    } catch {
+        return Response.redirect(new URL('/?share-error=storage', self.location.origin), 303);
+    }
+}
+
+self.addEventListener('fetch', (event) => {
+    const url = new URL(event.request.url);
+    if (url.origin !== self.location.origin) return;
+    if (url.pathname === '/share' && event.request.method === 'POST') {
+        event.respondWith(receiveShare(event.request));
+        return;
+    }
+    if (event.request.method !== 'GET') return;
+    if (event.request.mode === 'navigate') {
+        // Private library pages and uploads are never cached on shared devices.
+        event.respondWith(fetch(event.request).catch(() => caches.match('/offline.html')));
+        return;
+    }
+    if (SHELL.includes(url.pathname + url.search) || SHELL.includes(url.pathname)) {
+        event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
+    }
+});

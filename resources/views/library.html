@@ -1,0 +1,33 @@
+{{template "layout" .}}
+{{define "content"}}
+<h1 class="sr-only">Saved items</h1>
+<div class="list-toolbar">
+    <form method="get" action="/" class="search-field" role="search">
+        <label for="library-search" class="sr-only">Search saved items</label>
+        {{icon "search"}}
+        <input id="library-search" type="search" name="q" value="{{.Search}}" placeholder="Search" maxlength="200">
+        <button type="submit" class="icon-button" aria-label="Search">{{icon "chevron"}}</button>
+    </form>
+    <button type="button" class="button primary" data-open="save-dialog">{{icon "plus"}}Save item</button>
+</div>
+{{if .Search}}<div class="search-summary"><span>Results for “{{.Search}}”</span><a href="/">Clear search {{icon "close"}}</a></div>{{end}}
+{{if .Items}}
+<ul class="saved-list" role="list">
+    {{range .Items}}
+    <li class="saved-row" data-item="{{.ID}}" data-processing="{{if .Processing}}1{{else}}0{{end}}">
+        <a class="saved-link" href="{{.OpenURL}}" {{if .URL}}target="_blank" rel="noopener noreferrer"{{end}}>
+            <span class="row-preview">
+                {{icon .Type}}
+                {{if .PreviewPath}}<img data-link-preview src="{{.PreviewURL}}" alt="" loading="lazy" decoding="async" width="144" height="96">{{end}}
+            </span>
+            <span class="row-copy"><span class="row-title">{{.Title}}</span>{{with .Description}}<span class="row-description">{{.}}</span>{{end}}<span class="row-meta">{{if .Size}}{{.ReadableSize}}{{else if ne .Title .Domain}}{{.Source}}{{end}}</span></span>
+        </a>
+        <time class="row-date" datetime="{{date "2006-01-02T15:04:05Z07:00" .CreatedAt}}">{{compactForHumans .CreatedAt}}</time>
+        <a class="icon-button row-details" href="{{.Href}}" aria-label="Details for {{.Title}}">{{icon "chevron"}}</a>
+    </li>
+    {{end}}
+</ul>
+{{else}}<p class="empty-state">{{if .Search}}No matching items.{{else}}No saved items yet.{{end}}</p>{{end}}
+{{if or .Previous .Next}}<nav class="pagination" aria-label="Pages">{{with .Previous}}<a class="button secondary" href="{{.}}">Previous</a>{{end}}<span>Page {{.Page}} of {{.Pages}}</span>{{with .Next}}<a class="button secondary" href="{{.}}">Next</a>{{end}}</nav>{{end}}
+{{end}}
+{{define "dialogs"}}{{template "save" .}}{{end}}
