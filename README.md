@@ -72,4 +72,4 @@ Build frontend assets with `pnpm install --frozen-lockfile && pnpm run build`, t
 
 Email verification is not enabled.
 
-Android share-target payloads are staged locally until saving succeeds. Signed-in shares save automatically; signed-out shares resume after login. Invalid or failed shares stay available in the save dialog for retry.
+Android share-target payloads are staged locally until saving succeeds. Signed-in shares save automatically; signed-out shares resume after login. After a successful save, the installed app attempts to close immediately so the operating system can return to the previous app. Browsers that block closing keep the saved library open. Invalid or failed shares stay available in the save dialog for retry.

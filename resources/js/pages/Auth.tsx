@@ -81,7 +81,7 @@ export default function Auth({ register }: { register: boolean }) {
                             ) : (
                                 <div className="auth-options">
                                     <label className="checkbox-label">
-                                        <input type="checkbox" name="remember" value="1" />
+                                        <input type="checkbox" name="remember" value="1" defaultChecked />
                                         Keep me signed in
                                     </label>
                                     <p className="forgot-link">

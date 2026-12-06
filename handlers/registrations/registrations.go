@@ -39,7 +39,7 @@ func Store(r *web.Request) *web.Response {
 	if err := model.Create(r, &u); err != nil {
 		return web.Fail(err)
 	}
-	if err := auth.Login(r, &u, false); err != nil {
+	if err := auth.Login(r, &u, true); err != nil {
 		return web.Fail(err)
 	}
 	return auth.RedirectIntended("/")

@@ -124,6 +124,7 @@ export default function SaveDialog({
                 message = result.message;
             }
             for (const reference of references) await deviceStore('uploads', 'delete', reference).catch(() => {});
+            const wasShared = pendingShare.current !== null;
             if (pendingShare.current) {
                 await shareStore('delete', pendingShare.current).catch(() => {});
                 try {
@@ -140,6 +141,8 @@ export default function SaveDialog({
             controller.current = null;
             dialog.current?.close();
             announce(message);
+            // Browsers may block closing; the saved library remains the fallback.
+            if (wasShared && window.matchMedia('(display-mode: standalone)').matches) window.close();
             const url = new URL(location.href);
             url.searchParams.delete('share');
             router.get(
